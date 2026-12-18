@@ -1,13 +1,13 @@
 <title>同行签证星图</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="给旅行小群用的签证登记页：每人输入昵称，勾选自己持有的日本、韩国、申根、英美澳新等常见签证并写备注；页面用世界地图点亮目的地，统计已登记人数比例、签证分布与成员名单，并推荐全员通行或只差一人的共同目的地。深蓝夜航图风格。">
+<meta name="claude:search" content="给旅行小群用的签证登记页：每人输入昵称，勾选自己持有的日本、韩国、申根、英美澳新等常见签证并写备注；默认全员持中国大陆护照，免签与落地签的目的地直接点亮，页面用世界地图展示可达情况，统计已登记人数比例、签证分布与成员名单，并推荐全员通行或只差一人的共同目的地。深蓝夜航图风格。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
 /* ─────────────────────────────────────────────────────────────
    PLAN
-   Color 夜航图：墨蓝海面 #081120 · 海图陆块 #182b44 · 黄铜 #c8933f（全员通行，已过色盲校验）
+   Color 夜航图：墨蓝海面 #081120 · 海图陆块 #182b44 · 黄铜 #c8933f（全员可去，已过色盲校验）
                  · 青绿 #1fa59f（部分可去）· 纸白 #eef2f7 · 雾灰 #9aabbf
    Type  Noto Serif SC（标题）+ Noto Sans SC（正文）+ Space Grotesk（数字与拉丁标签）
    Layout 浮岛胶囊顶栏 → 左文右进度环的首屏 → 全宽世界海图 → 首选票根 + 分层目的地 → 签证分布 / 名单
@@ -61,7 +61,7 @@ a{color:inherit}
 .btn-ghost{background:rgba(163,192,228,.06);border-color:var(--line-2);color:var(--fg)}
 .btn-ghost:hover{background:rgba(163,192,228,.12)}
 .btn-sm{padding:8px 16px;font-size:.86rem}
-.btn:focus-visible,.pin:focus-visible,.visa-opt:focus-visible,.link-btn:focus-visible,input:focus-visible,textarea:focus-visible,.drow:focus-visible{outline:2px solid var(--teal-hi);outline-offset:2px}
+.btn:focus-visible,.pin:focus-visible,.visa-opt:focus-visible,.link-btn:focus-visible,.seg-btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--teal-hi);outline-offset:2px}
 .link-btn{background:none;border:0;padding:0;color:var(--brass-hi);text-decoration:underline;text-underline-offset:3px;font-size:inherit}
 
 /* top bar */
@@ -71,11 +71,16 @@ a{color:inherit}
 .topbar-right{display:flex;align-items:center;gap:14px;min-width:0}
 .top-progress{font-family:var(--data);font-size:.8rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .top-progress b{color:var(--fg);font-weight:600}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;color:var(--muted);white-space:nowrap;font-family:var(--data)}
+.sync-pill i{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px rgba(31,165,159,.2);flex:none}
+.sync-pill[data-state="connecting"] i{background:var(--brass);box-shadow:0 0 0 3px rgba(200,147,63,.2);animation:blink 1s ease-in-out infinite}
+.sync-pill[data-state="offline"] i{background:var(--danger);box-shadow:0 0 0 3px rgba(226,133,115,.22)}
+@keyframes blink{50%{opacity:.35}}
 
 /* hero */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:44px;align-items:end;padding-block:70px 42px}
 .hero h1{font-family:var(--serif);font-weight:900;font-size:clamp(2.05rem,5vw,3.75rem);line-height:1.18;letter-spacing:.01em;margin-top:16px;text-wrap:balance}
-.lede{margin-top:20px;max-width:33em;color:var(--muted);font-size:1.02rem;line-height:1.85}
+.lede{margin-top:20px;max-width:34em;color:var(--muted);font-size:1.02rem;line-height:1.85}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .progress-card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 22px 20px;display:flex;flex-direction:column;align-items:center;gap:13px;box-shadow:var(--shadow);min-width:0}
 .progress-card .eyebrow{align-self:flex-start}
@@ -83,7 +88,7 @@ a{color:inherit}
 .ring{width:100%;height:100%;transform:rotate(-90deg);display:block}
 .ring-track{fill:none;stroke:rgba(163,192,228,.14);stroke-width:6}
 .ring-fill{fill:none;stroke:var(--brass);stroke-width:6;stroke-linecap:round;stroke-dasharray:351.86;stroke-dashoffset:351.86;transition:stroke-dashoffset .8s cubic-bezier(.2,.7,.2,1)}
-.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:0 8px}
 .ring-center strong{font-family:var(--data);font-size:1.9rem;font-weight:700;line-height:1}
 .ring-center span{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .avs{display:flex;flex-wrap:wrap;justify-content:center;min-height:30px}
@@ -93,13 +98,12 @@ a{color:inherit}
 .av-more{font-size:.76rem;color:var(--muted);align-self:center;margin-left:8px;font-family:var(--data)}
 .progress-note{font-size:.8rem;color:var(--muted);text-align:center;line-height:1.6;text-wrap:balance}
 .total-edit{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--faint);white-space:nowrap}
-.total-edit input{width:48px;background:rgba(8,17,32,.65);border:1px solid var(--line-2);border-radius:9px;padding:3px 4px;text-align:center;color:var(--fg);font-family:var(--data);font-size:.84rem;-moz-appearance:textfield}
+.total-edit input{width:52px;background:rgba(8,17,32,.65);border:1px solid var(--line-2);border-radius:9px;padding:3px 4px;text-align:center;color:var(--fg);font-family:var(--data);font-size:.84rem;-moz-appearance:textfield}
+.total-edit input::placeholder{color:var(--faint)}
 .total-edit input::-webkit-outer-spin-button,.total-edit input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 
 /* atlas */
 .atlas{padding-block:8px 0}
-.sample-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;margin-bottom:14px;border-radius:14px;border:1px dashed rgba(224,180,106,.45);background:var(--brass-soft);font-size:.86rem;color:var(--fg)}
-.sample-tag{font-family:var(--data);font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--brass);color:#1d1305}
 .map-panel{background:linear-gradient(180deg,#0d1c31 0%,#0b172a 55%,#091424 100%);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden}
 .map-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px 24px;padding:22px 26px 14px;flex-wrap:wrap}
 .map-title{font-family:var(--serif);font-weight:700;font-size:clamp(1.15rem,2.1vw,1.5rem);margin-top:6px;line-height:1.4;text-wrap:balance}
@@ -117,20 +121,20 @@ a{color:inherit}
 .world .land path.s-some{fill:var(--teal);fill-opacity:.78}
 .world .land path.s-all{fill:var(--brass);fill-opacity:.92}
 .pins{position:absolute;inset:0}
-.pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;display:grid;place-items:center;background:none;border:0;padding:0;border-radius:50%;z-index:2}
-.pin-dot{width:9px;height:9px;border-radius:50%;background:var(--dest-off);box-shadow:0 0 0 2px rgba(8,17,32,.92);transition:transform .25s ease}
+.pin{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;display:grid;place-items:center;background:none;border:0;padding:0;border-radius:50%;z-index:2}
+.pin-dot{width:8px;height:8px;border-radius:50%;background:var(--dest-off);box-shadow:0 0 0 2px rgba(8,17,32,.92);transition:transform .25s ease}
 .pin[data-tier="some"] .pin-dot{background:var(--teal);box-shadow:0 0 0 2px rgba(8,17,32,.92),0 0 10px rgba(31,165,159,.7)}
 .pin[data-tier="all"] .pin-dot{background:var(--brass);box-shadow:0 0 0 2px rgba(8,17,32,.92),0 0 12px rgba(200,147,63,.8)}
-.pin.is-top::before{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:1px solid rgba(224,180,106,.65);animation:pinpulse 2.8s ease-out infinite}
+.pin.is-top::before{content:"";position:absolute;width:19px;height:19px;border-radius:50%;border:1px solid rgba(224,180,106,.65);animation:pinpulse 2.8s ease-out infinite}
 @keyframes pinpulse{0%{transform:scale(.5);opacity:.95}70%{transform:scale(1.55);opacity:0}100%{transform:scale(1.55);opacity:0}}
 .pin:hover .pin-dot,.pin.is-active .pin-dot,.pin:focus-visible .pin-dot{transform:scale(1.5)}
 .pin:hover,.pin.is-active,.pin:focus-visible{z-index:4}
 .map-tip{position:absolute;z-index:6;width:max-content;max-width:220px;padding:10px 12px;border-radius:12px;background:rgba(9,20,36,.97);border:1px solid var(--line-2);box-shadow:0 18px 44px -16px rgba(0,0,0,.85);pointer-events:none;font-size:.78rem;line-height:1.55;transform:translate(-50%,calc(-100% - 16px))}
 .map-tip.is-below{transform:translate(-50%,16px)}
 .map-tip.is-left{transform:translate(-14%,calc(-100% - 16px))}
-.map-tip.is-right{transform:translate(-86%,calc(-100% - 16px))}
+.map-tip.is-right{transform:translate(-100%,calc(-100% - 16px))}
 .map-tip.is-below.is-left{transform:translate(-14%,16px)}
-.map-tip.is-below.is-right{transform:translate(-86%,16px)}
+.map-tip.is-below.is-right{transform:translate(-100%,16px)}
 .tip-head{display:flex;align-items:center;gap:6px;font-size:.86rem}
 .tip-head b{font-weight:600}
 .tip-count{margin-left:auto;padding-left:10px;font-family:var(--data);color:var(--muted);font-variant-numeric:tabular-nums}
@@ -142,9 +146,15 @@ a{color:inherit}
 
 /* picks */
 .picks{padding-block:70px 8px}
-.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap;margin-bottom:20px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px 24px;flex-wrap:wrap;margin-bottom:20px}
 .sec-head h2{font-family:var(--serif);font-weight:900;font-size:clamp(1.6rem,3.2vw,2.35rem);margin-top:8px;line-height:1.3;text-wrap:balance}
-.sec-hint{color:var(--faint);font-size:.86rem;max-width:26em;line-height:1.7}
+.sec-hint{color:var(--faint);font-size:.86rem;max-width:30em;line-height:1.7}
+.sec-tools{display:flex;flex-direction:column;align-items:flex-end;gap:10px;min-width:0}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(8,17,32,.6);border:1px solid var(--line-2)}
+.seg-btn{border:0;background:transparent;color:var(--muted);font-size:.8rem;padding:6px 14px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
+.seg-btn[aria-pressed="true"]{background:var(--brass-soft);color:var(--brass-hi);box-shadow:inset 0 0 0 1px rgba(224,180,106,.4)}
+.seg-btn:hover{color:var(--fg)}
+.voa-note{font-size:.76rem;color:var(--faint);line-height:1.6;text-align:right}
 .insight-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
 .insight{display:flex;flex-direction:column;gap:1px;padding:13px 18px;border-radius:var(--r-md);border:1px solid var(--line);background:rgba(15,29,49,.55);min-width:0}
 .insight-k{font-size:.76rem;color:var(--faint);letter-spacing:.06em}
@@ -167,6 +177,7 @@ a{color:inherit}
 .stub-label{font-family:var(--data);font-size:.66rem;letter-spacing:.24em;color:var(--brass-hi);font-weight:600}
 .ticket-stub strong{font-family:var(--data);font-size:3rem;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
 .ticket-stub strong span{font-size:1.3rem;color:var(--muted);font-weight:500}
+.ticket-stub strong.is-word{font-family:var(--serif);font-size:2.3rem;letter-spacing:.06em}
 .stub-cap{font-size:.8rem;color:var(--muted);letter-spacing:.1em}
 .stamp{margin-top:12px;display:inline-block;padding:7px 12px 6px;border:2px solid var(--brass-hi);border-radius:10px;color:var(--brass-hi);font-family:var(--serif);font-weight:700;font-size:.95rem;letter-spacing:.18em;transform:rotate(-8deg);box-shadow:inset 0 0 0 2px rgba(224,180,106,.16)}
 
@@ -201,7 +212,7 @@ a{color:inherit}
 .drow-dots i{width:8px;height:8px;border-radius:50%;background:rgba(163,192,228,.18)}
 .drow-dots i.on{background:var(--teal)}
 .drow-count{font-family:var(--data);font-size:.86rem;color:var(--muted);min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
-.empty-line{color:var(--faint);font-size:.88rem;padding:6px 2px}
+.empty-line{color:var(--faint);font-size:.88rem;padding:14px 18px;border:1px dashed var(--line-2);border-radius:var(--r-md);line-height:1.7}
 
 /* stats + roster */
 .stats{padding-block:64px 8px}
@@ -274,13 +285,17 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
   .progress-card .avs{justify-content:flex-start}
   .progress-note{text-align:left;flex:1;min-width:140px}
   .stats-grid{grid-template-columns:1fr}
+  .sec-tools{align-items:flex-start}
+  .voa-note{text-align:left}
 }
 @media (max-width:720px){
   .top-progress{display:none}
+  .sync-pill span{display:none}
   .ticket{grid-template-columns:1fr}
   .ticket-main{padding:24px 20px 22px}
   .ticket-stub{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 14px;border-left:0;border-top:1px dashed rgba(224,180,106,.38);padding:16px}
   .ticket-stub strong{font-size:2.2rem}
+  .ticket-stub strong.is-word{font-size:1.8rem}
   .stub-label{display:none}
   .stamp{margin-top:0;transform:rotate(-4deg)}
   .dcards{grid-template-columns:1fr}
@@ -316,7 +331,8 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     <span class="brand-name">同行签证星图</span>
   </a>
   <div class="topbar-right">
-    <span class="top-progress"><b id="topCount">0</b> / <span id="topTotal">6</span> 已登记</span>
+    <span class="sync-pill" id="syncPill" hidden><i></i><span id="syncText">连接中</span></span>
+    <span class="top-progress"><b id="topCount">0</b><span id="topTotalWrap" hidden> / <span id="topTotal">0</span></span> 已登记</span>
     <button class="btn btn-primary btn-sm" id="openCheckin" type="button">登记我的签证</button>
   </div>
 </header>
@@ -326,7 +342,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     <div class="hero-copy">
       <p class="eyebrow">Private Group · Visa Atlas</p>
       <h1>把各自的签证，<br>拼成一张共同的地图。</h1>
-      <p class="lede">每个人勾选自己手上的签证，这里就会点亮你们能一起去的地方，算出还差谁的一张签证，也记下谁手里握着哪张牌。</p>
+      <p class="lede">默认全员持中国大陆护照：免签、落地签的地方直接点亮。再勾上各自手里的签证，就能算出还能一起去哪、还差谁的一张签证，也记下谁手里握着哪张牌。</p>
       <div class="hero-cta">
         <button class="btn btn-primary" id="heroCheckin" type="button">登记我的签证</button>
         <a class="btn btn-ghost" href="#picks">先看目的地</a>
@@ -339,28 +355,23 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
           <circle class="ring-track" cx="66" cy="66" r="56"/>
           <circle class="ring-fill" id="ringFill" cx="66" cy="66" r="56"/>
         </svg>
-        <div class="ring-center"><strong id="ringPct">0%</strong><span id="ringFrac">0 / 6 人</span></div>
+        <div class="ring-center"><strong id="ringPct">0</strong><span id="ringFrac">人已登记</span></div>
       </div>
       <div class="avs" id="heroAvatars"></div>
       <p class="progress-note" id="progressNote"></p>
-      <label class="total-edit" for="totalInput">本群共 <input id="totalInput" type="number" min="1" max="99" inputmode="numeric" value="6"> 人</label>
+      <label class="total-edit" for="totalInput">本群共 <input id="totalInput" type="number" min="1" max="99" inputmode="numeric" placeholder="—"> 人</label>
     </aside>
   </section>
 
   <section class="atlas wrap" aria-label="世界地图">
-    <div class="sample-bar" id="sampleBar" hidden>
-      <span class="sample-tag">示例预览</span>
-      <span>还没有人正式登记，先用 4 位示例成员演示一下效果。</span>
-      <button class="link-btn" id="sampleCta" type="button">我来第一个登记</button>
-    </div>
     <div class="map-panel">
       <div class="map-head">
         <div>
           <p class="eyebrow">World View</p>
-          <h2 class="map-title" id="mapTitle">19 个候选目的地，按你们手里的签证点亮</h2>
+          <h2 class="map-title" id="mapTitle">按你们手里的签证点亮目的地</h2>
         </div>
         <ul class="legend" aria-label="图例">
-          <li><i class="lg lg-all"></i>全员通行</li>
+          <li><i class="lg lg-all"></i>全员可去</li>
           <li><i class="lg lg-some"></i>部分可去</li>
           <li><i class="lg lg-none"></i>暂不可去</li>
         </ul>
@@ -385,9 +396,16 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
         <p class="eyebrow">Recommendation</p>
         <h2>最值得一起出发的地方</h2>
       </div>
-      <p class="sec-hint">先按「能一起去的人数」分组，组内按目的地热度排序。</p>
+      <div class="sec-tools">
+        <p class="sec-hint">默认全员持中国大陆护照。先按「能一起去的人数」分组，组内按目的地热度排序。</p>
+        <div class="seg" role="group" aria-label="落地签国家是否计入可去目的地">
+          <button type="button" class="seg-btn" id="segAll" aria-pressed="true">含落地签</button>
+          <button type="button" class="seg-btn" id="segFree" aria-pressed="false">排除落地签</button>
+        </div>
+        <p class="voa-note" id="voaNote" hidden>已排除落地签国家，只保留免签 / 互免与签证可达的目的地。</p>
+      </div>
     </div>
-    <div class="insight-strip" id="insightStrip"></div>
+    <div class="insight-strip" id="insightStrip" hidden></div>
     <div id="topPick"></div>
     <div class="tier-block" id="tierAllWrap">
       <h3 class="tier-title"><span class="tier-dot all"></span>全员通行<small id="allCount"></small></h3>
@@ -396,6 +414,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     <div class="tier-block" id="tierOneWrap">
       <h3 class="tier-title"><span class="tier-dot one"></span>只差一个人<small>补一张签证就能全员解锁</small></h3>
       <div class="dcards" id="tierOne"></div>
+      <p class="empty-line" id="tierOneEmpty" hidden>还没有人登记签证。等有人登记后，这里会标出「只差谁的一张什么签证」就能全员出发的目的地。</p>
     </div>
     <div class="tier-block" id="tierRestWrap">
       <h3 class="tier-title"><span class="tier-dot rest"></span>还要再攒一攒<small>差两位及以上，或者暂时没人有对应签证</small></h3>
@@ -422,8 +441,8 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
 </main>
 
 <footer class="foot wrap">
-  <p>「可去」按常见规则做了简化：中国护照免签 / 互免、或持有对应有效签证可入境（含电子签、持有效他国签证免签）。签证政策会变，出发前以各国官方公告为准。</p>
-  <p>登记数据保存在当前这台设备的浏览器里，换设备或清理缓存后不会自动带过去。</p>
+  <p>默认全员持中国大陆护照。免签 / 落地签名单按 2026 年 6 月外交部《中外互免签证协定一览表》及公开政策整理，只列了适合旅行的目的地；「可去」按常见规则做了简化（含互免、单方面免签、落地签、持有效他国签证免签或电子签）。签证政策会变，出发前以各国官方公告为准。</p>
+  <p id="footData">登记数据保存在当前这台设备的浏览器里，换设备或清理缓存后不会自动带过去。</p>
 </footer>
 
 <div class="overlay" id="checkinOverlay" hidden>
@@ -432,11 +451,11 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     <div class="sheet-head">
       <p class="eyebrow">Check-in · 登记</p>
       <h2 id="sheetTitle">你手上都有哪些签证？</h2>
-      <p class="sheet-sub" id="sheetSub">勾选目前持有的有效签证，可以多选；一张都没有也没关系，直接登记就行。</p>
+      <p class="sheet-sub" id="sheetSub">默认你持中国大陆护照。勾选额外持有的有效签证，可以多选；一张都没有也没关系，直接登记就行。</p>
     </div>
     <div class="field">
       <label class="field-label" for="nameInput">你的昵称 <span>群里大家认识的名字</span></label>
-      <input id="nameInput" type="text" maxlength="16" placeholder="例如：阿岚" autocomplete="off" enterkeyhint="next">
+      <input id="nameInput" name="nickname" type="text" maxlength="16" placeholder="例如：阿岚" autocomplete="off" autocapitalize="off" spellcheck="false">
     </div>
     <fieldset class="field">
       <legend class="field-label">持有的签证 <span id="pickCount">已选 0 项</span></legend>
@@ -444,7 +463,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     </fieldset>
     <div class="field">
       <label class="field-label" for="noteInput">其他 <span>其他签证、居留卡、备注都可以写</span></label>
-      <textarea id="noteInput" rows="2" maxlength="120" placeholder="例如：加拿大枫叶卡、香港永居、申根两年多次…"></textarea>
+      <textarea id="noteInput" name="visa-memo" rows="2" maxlength="120" placeholder="例如：加拿大枫叶卡、香港永居、申根两年多次…" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
     </div>
     <div class="sheet-foot">
       <button class="btn btn-primary" id="submitBtn" type="button">盖章登记</button>
@@ -463,7 +482,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
 
   /* ── 数据 ─────────────────────────────────────────────── */
   var MAP_H = 437.4;
-  var MARKERS = {"jp":[867.3,140.0],"kr":[833.4,134.8],"schengen":[526.3,99.4],"uk":[495.7,84.1],"us":[245.0,127.6],"ca":[249.8,75.6],"au":[863.7,338.9],"nz":[941.8,392.6],"sg":[790.6,251.7],"th":[779.7,205.8],"my":[786.0,242.5],"ae":[648.1,177.2],"tr":[591.3,129.3],"mx":[220.4,179.8],"ge":[611.4,119.6],"rs":[553.0,113.1],"mv":[705.7,242.5],"mu":[658.2,321.9],"kz":[677.5,100.4]};
+  var MARKERS = {"th":[778.4,206.8],"sg":[790.9,251.7],"my":[784.3,244.4],"mv":[705.7,243.1],"ae":[648.1,177.2],"qa":[639.1,173.9],"bn":[821.4,240.5],"kz":[669.2,110.6],"caucasus":[615.6,122.1],"balkans":[549.8,114.4],"by":[567.2,83.2],"ma":[481.9,152.7],"tn":[525.1,145.5],"mu":[658.2,321.9],"sc":[655.3,271.0],"zm":[576.3,301.5],"br":[355.1,288.5],"sr":[343.6,243.1],"caribbean":[315.2,197.7],"pacific":[991.3,312.8],"kh":[793.7,216.5],"la":[782.7,192.5],"id":[820.6,262.5],"eg":[581.2,169.0],"tz":[596.5,275.5],"ir":[642.3,150.4],"jo":[597.5,154.6],"schengen":[526.3,99.4],"jp":[867.3,140.0],"kr":[833.4,134.8],"uk":[495.7,84.1],"us":[245.0,127.6],"ca":[249.8,75.6],"au":[863.7,338.9],"nz":[941.8,392.6],"mx":[220.4,179.8],"tr":[591.3,129.3]};
   var KEY = 'visa-atlas-v1';
 
   var VISAS = [
@@ -485,33 +504,49 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
 
   var SCHENGEN_IDS = ['040','056','100','191','203','208','233','246','250','276','300','348','352','380','428','440','442','470','528','578','616','620','642','703','705','724','752','756','438'];
 
+  // kind: 'free' 免签/互免 · 'voa' 落地签 · 'visa' 需要签证 · 'cond' 持他国签证可免签/电子签
   var DESTS = [
-    {id:'schengen', name:'申根区', sub:'巴黎 · 罗马 · 阿尔卑斯', appeal:96, need:['schengen'], ids:SCHENGEN_IDS, basis:'一张申根签，29 国自由行', flag:'🇪🇺'},
-    {id:'jp', name:'日本', sub:'东京 · 京都 · 北海道', appeal:92, need:['jp'], ids:['392'], basis:'需持有效日本签证', flag:'🇯🇵'},
-    {id:'us', name:'美国', sub:'纽约 · 加州 1 号公路', appeal:90, need:['us'], ids:['840'], basis:'需持有效美国签证', flag:'🇺🇸'},
-    {id:'au', name:'澳大利亚', sub:'悉尼 · 大堡礁', appeal:89, need:['au'], ids:['036'], basis:'需持有效澳大利亚签证', flag:'🇦🇺'},
-    {id:'nz', name:'新西兰', sub:'皇后镇 · 南岛自驾', appeal:88, need:['nz'], ids:['554'], basis:'需持有效新西兰签证', flag:'🇳🇿'},
-    {id:'uk', name:'英国', sub:'伦敦 · 苏格兰高地', appeal:87, need:['uk'], ids:['826'], basis:'需持有效英国签证', flag:'🇬🇧'},
-    {id:'ca', name:'加拿大', sub:'温哥华 · 班夫', appeal:86, need:['ca'], ids:['124'], basis:'需持有效加拿大签证', flag:'🇨🇦'},
-    {id:'kr', name:'韩国', sub:'首尔 · 釜山', appeal:85, need:['kr'], ids:['410'], basis:'需持有效韩国签证', flag:'🇰🇷'},
-    {id:'mx', name:'墨西哥', sub:'坎昆 · 墨西哥城', appeal:84, need:['us','ca','uk','schengen','jp'], ids:['484'], basis:'持有效美 / 加 / 英 / 申根 / 日本签证可免签入境', flag:'🇲🇽'},
-    {id:'tr', name:'土耳其', sub:'伊斯坦布尔 · 卡帕多奇亚', appeal:82, need:['schengen','us','uk'], ids:['792'], basis:'持有效申根 / 美 / 英签证可申请电子签', flag:'🇹🇷'},
-    {id:'th', name:'泰国', sub:'曼谷 · 清迈 · 普吉', appeal:81, base:true, need:[], ids:['764'], basis:'中泰互免签证', flag:'🇹🇭'},
-    {id:'ge', name:'格鲁吉亚', sub:'第比利斯 · 卡兹别克', appeal:80, need:['schengen','us','uk','au','ca','jp','nz'], ids:['268'], basis:'持有效申根 / 美 / 英等签证可免签停留', flag:'🇬🇪'},
-    {id:'sg', name:'新加坡', sub:'滨海湾 · 圣淘沙', appeal:80, base:true, need:[], ids:[], basis:'中新互免签证', flag:'🇸🇬'},
-    {id:'my', name:'马来西亚', sub:'吉隆坡 · 仙本那', appeal:78, base:true, need:[], ids:['458'], basis:'中马互免签证', flag:'🇲🇾'},
-    {id:'ae', name:'阿联酋', sub:'迪拜 · 阿布扎比', appeal:77, base:true, need:[], ids:['784'], basis:'中国护照免签 30 天', flag:'🇦🇪'},
-    {id:'mv', name:'马尔代夫', sub:'马累 · 环礁度假岛', appeal:76, base:true, need:[], ids:[], basis:'中国护照免费落地签 30 天', flag:'🇲🇻'},
-    {id:'rs', name:'塞尔维亚', sub:'贝尔格莱德 · 诺维萨德', appeal:72, base:true, need:[], ids:['688'], basis:'中塞互免签证', flag:'🇷🇸'},
-    {id:'mu', name:'毛里求斯', sub:'路易港 · 印度洋海岛', appeal:70, base:true, need:[], ids:['480'], basis:'中国护照免签 30 天', flag:'🇲🇺'},
-    {id:'kz', name:'哈萨克斯坦', sub:'阿拉木图 · 恰伦峡谷', appeal:68, base:true, need:[], ids:['398'], basis:'中哈互免签证', flag:'🇰🇿'}
-  ];
-
-  var SAMPLE = [
-    {id:'s1', name:'阿岚', visas:['jp','schengen','sg'], note:'申根是法签，两年多次', ts:0, sample:true},
-    {id:'s2', name:'老周', visas:['jp','kr','us','th'], note:'十年美签，顺便去趟坎昆', ts:0, sample:true},
-    {id:'s3', name:'Momo', visas:['schengen','uk','au','my'], note:'', ts:0, sample:true},
-    {id:'s4', name:'陈一', visas:['jp','schengen','nz'], note:'新西兰 working holiday', ts:0, sample:true}
+    /* ── 中国大陆护照：免签 / 互免 ── */
+    {id:'th', name:'泰国', sub:'曼谷 · 清迈 · 普吉', kind:'free', base:true, need:[], ids:['764'], appeal:84, basis:'中泰互免签证，停留 30 天', flag:'🇹🇭'},
+    {id:'sg', name:'新加坡', sub:'滨海湾 · 圣淘沙', kind:'free', base:true, need:[], ids:[], appeal:82, basis:'中新互免签证，停留 30 天', flag:'🇸🇬'},
+    {id:'ae', name:'阿联酋', sub:'迪拜 · 阿布扎比', kind:'free', base:true, need:[], ids:['784'], appeal:81, basis:'中阿互免签证，停留 30 天', flag:'🇦🇪'},
+    {id:'my', name:'马来西亚', sub:'吉隆坡 · 仙本那', kind:'free', base:true, need:[], ids:['458'], appeal:80, basis:'中马互免签证，停留 30 天', flag:'🇲🇾'},
+    {id:'br', name:'巴西', sub:'里约 · 圣保罗 · 亚马逊', kind:'free', base:true, need:[], ids:['076'], appeal:80, basis:'免签入境，停留 30 天', flag:'🇧🇷'},
+    {id:'mv', name:'马尔代夫', sub:'马累 · 环礁度假岛', kind:'free', base:true, need:[], ids:[], appeal:79, basis:'中马互免签证，停留 30 天', flag:'🇲🇻'},
+    {id:'ma', name:'摩洛哥', sub:'马拉喀什 · 舍夫沙万', kind:'free', base:true, need:[], ids:['504'], appeal:78, basis:'免签入境，停留 90 天', flag:'🇲🇦'},
+    {id:'caucasus', name:'高加索三国', sub:'第比利斯 · 埃里温 · 巴库', kind:'free', base:true, need:[], ids:['268','051','031'], appeal:74, basis:'格鲁吉亚、亚美尼亚、阿塞拜疆均与中国互免签证', flag:'🇬🇪'},
+    {id:'qa', name:'卡塔尔', sub:'多哈 · 沙漠内海', kind:'free', base:true, need:[], ids:['634'], appeal:74, basis:'中卡互免签证，停留 30 天', flag:'🇶🇦'},
+    {id:'balkans', name:'巴尔干三国', sub:'贝尔格莱德 · 萨拉热窝 · 地拉那', kind:'free', base:true, need:[], ids:['688','070','008'], appeal:72, basis:'塞尔维亚、波黑、阿尔巴尼亚均与中国互免签证，停留 30–90 天', flag:'🇷🇸'},
+    {id:'tn', name:'突尼斯', sub:'突尼斯城 · 撒哈拉', kind:'free', base:true, need:[], ids:['788'], appeal:72, basis:'免签入境，停留 90 天', flag:'🇹🇳'},
+    {id:'sc', name:'塞舌尔', sub:'马埃岛 · 拉迪格岛', kind:'free', base:true, need:[], ids:['690'], appeal:72, basis:'中塞互免签证，停留 30 天', flag:'🇸🇨'},
+    {id:'pacific', name:'南太平洋岛国', sub:'斐济 · 汤加 · 萨摩亚 · 所罗门群岛 · 密克罗尼西亚 · 瑙鲁', kind:'free', base:true, need:[], ids:['242','776','882','090','583','520'], appeal:72, basis:'六国均与中国互免签证，停留 14–120 天', flag:'🇫🇯'},
+    {id:'kz', name:'中亚两国', sub:'阿拉木图 · 撒马尔罕', kind:'free', base:true, need:[], ids:['398','860'], appeal:70, basis:'哈萨克斯坦、乌兹别克斯坦均与中国互免签证，停留 30 天', flag:'🇰🇿'},
+    {id:'mu', name:'毛里求斯', sub:'路易港 · 印度洋海岛', kind:'free', base:true, need:[], ids:['480'], appeal:70, basis:'中毛互免签证，停留 60 天', flag:'🇲🇺'},
+    {id:'caribbean', name:'加勒比海岛国', sub:'巴哈马 · 巴巴多斯 · 格林纳达 · 多米尼克 · 安提瓜', kind:'free', base:true, need:[], ids:['044','052','308','212','028'], appeal:68, basis:'五国均与中国互免签证，停留 30 天', flag:'🇧🇸'},
+    {id:'bn', name:'文莱', sub:'斯里巴加湾', kind:'free', base:true, need:[], ids:['096'], appeal:68, basis:'中文互免签证，停留 14 天', flag:'🇧🇳'},
+    {id:'by', name:'白俄罗斯', sub:'明斯克 · 米尔城堡', kind:'free', base:true, need:[], ids:['112'], appeal:66, basis:'中白互免签证，停留 30 天', flag:'🇧🇾'},
+    {id:'zm', name:'赞比亚', sub:'维多利亚瀑布', kind:'free', base:true, need:[], ids:['894'], appeal:66, basis:'中赞互免签证，停留 30 天', flag:'🇿🇲'},
+    {id:'sr', name:'苏里南', sub:'帕拉马里博', kind:'free', base:true, need:[], ids:['740'], appeal:62, basis:'中苏互免签证，停留 30 天', flag:'🇸🇷'},
+    /* ── 中国大陆护照：落地签 ── */
+    {id:'id', name:'印度尼西亚', sub:'巴厘岛 · 龙目岛', kind:'voa', base:true, need:[], ids:['360'], appeal:82, basis:'落地签，停留 30 天（也可提前办电子签）', flag:'🇮🇩'},
+    {id:'eg', name:'埃及', sub:'开罗 · 卢克索 · 红海', kind:'voa', base:true, need:[], ids:['818'], appeal:80, basis:'落地签，停留 30 天（也可提前办电子签）', flag:'🇪🇬'},
+    {id:'kh', name:'柬埔寨', sub:'暹粒 · 吴哥窟', kind:'voa', base:true, need:[], ids:['116'], appeal:76, basis:'落地签，停留 30 天（也可提前办电子签）', flag:'🇰🇭'},
+    {id:'tz', name:'坦桑尼亚', sub:'塞伦盖蒂 · 桑给巴尔', kind:'voa', base:true, need:[], ids:['834'], appeal:74, basis:'落地签，停留 90 天', flag:'🇹🇿'},
+    {id:'jo', name:'约旦', sub:'佩特拉 · 死海', kind:'voa', base:true, need:[], ids:['400'], appeal:70, basis:'落地签，停留 30 天', flag:'🇯🇴'},
+    {id:'la', name:'老挝', sub:'琅勃拉邦 · 万象', kind:'voa', base:true, need:[], ids:['418'], appeal:68, basis:'落地签，停留 30 天', flag:'🇱🇦'},
+    {id:'ir', name:'伊朗', sub:'德黑兰 · 伊斯法罕', kind:'voa', base:true, need:[], ids:['364'], appeal:66, basis:'落地签，停留 30 天', flag:'🇮🇷'},
+    /* ── 需要对应签证 ── */
+    {id:'schengen', name:'申根区', sub:'巴黎 · 罗马 · 阿尔卑斯', kind:'visa', need:['schengen'], ids:SCHENGEN_IDS, appeal:96, basis:'需持有效申根签证，29 国通用', flag:'🇪🇺'},
+    {id:'jp', name:'日本', sub:'东京 · 京都 · 北海道', kind:'visa', need:['jp'], ids:['392'], appeal:92, basis:'需持有效日本签证', flag:'🇯🇵'},
+    {id:'us', name:'美国', sub:'纽约 · 加州 1 号公路', kind:'visa', need:['us'], ids:['840'], appeal:90, basis:'需持有效美国签证', flag:'🇺🇸'},
+    {id:'au', name:'澳大利亚', sub:'悉尼 · 大堡礁', kind:'visa', need:['au'], ids:['036'], appeal:89, basis:'需持有效澳大利亚签证', flag:'🇦🇺'},
+    {id:'nz', name:'新西兰', sub:'皇后镇 · 南岛自驾', kind:'visa', need:['nz'], ids:['554'], appeal:88, basis:'需持有效新西兰签证', flag:'🇳🇿'},
+    {id:'uk', name:'英国', sub:'伦敦 · 苏格兰高地', kind:'visa', need:['uk'], ids:['826'], appeal:87, basis:'需持有效英国签证', flag:'🇬🇧'},
+    {id:'ca', name:'加拿大', sub:'温哥华 · 班夫', kind:'visa', need:['ca'], ids:['124'], appeal:86, basis:'需持有效加拿大签证', flag:'🇨🇦'},
+    {id:'kr', name:'韩国', sub:'首尔 · 釜山', kind:'visa', need:['kr'], ids:['410'], appeal:85, basis:'需持有效韩国签证', flag:'🇰🇷'},
+    /* ── 持他国签证可免签 / 电子签 ── */
+    {id:'mx', name:'墨西哥', sub:'坎昆 · 墨西哥城', kind:'cond', need:['us','ca','uk','schengen','jp'], ids:['484'], appeal:84, basis:'持有效美 / 加 / 英 / 申根 / 日本签证可免签入境，停留 180 天', flag:'🇲🇽'},
+    {id:'tr', name:'土耳其', sub:'伊斯坦布尔 · 卡帕多奇亚', kind:'cond', need:['schengen','us','uk'], ids:['792'], appeal:82, basis:'持有效申根 / 美 / 英等签证可申请电子签，停留 30 天', flag:'🇹🇷'}
   ];
 
   var AV_PALETTE = [
@@ -554,44 +589,130 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
   }
   function visaShort(id){ return VISA_BY_ID[id] ? VISA_BY_ID[id].short : id; }
 
-  /* ── 本地存储 ─────────────────────────────────────────── */
+  /* ── 本地存储（兼作云端数据的本机缓存） ───────────────── */
   var store = load();
   function load(){
-    var base = {total:6, members:[], me:null, seen:false};
+    var base = {total:0, members:[], me:null, seen:false, hideVoa:false};
     try {
       var raw = localStorage.getItem(KEY);
       if (!raw) return base;
       var o = JSON.parse(raw) || {};
-      var members = Array.isArray(o.members) ? o.members.filter(function(m){ return m && typeof m.name === 'string' && m.name.trim(); }).map(function(m){
-        return {
-          id: typeof m.id === 'string' ? m.id : uid(),
-          name: String(m.name).trim().slice(0, 16),
-          visas: Array.isArray(m.visas) ? m.visas.filter(function(v){ return VISA_BY_ID[v]; }) : [],
-          note: typeof m.note === 'string' ? m.note.slice(0, 120) : '',
-          ts: typeof m.ts === 'number' ? m.ts : Date.now()
-        };
-      }) : [];
+      var members = Array.isArray(o.members) ? o.members.filter(function(m){ return m && typeof m.name === 'string' && m.name.trim(); }).map(normalizeMember) : [];
       return {
-        total: clampInt(o.total, 1, 99, 6),
+        total: clampInt(o.total, 0, 99, 0),
         members: members,
         me: typeof o.me === 'string' ? o.me : null,
-        seen: !!o.seen
+        seen: !!o.seen,
+        hideVoa: !!o.hideVoa
       };
     } catch(e){ return base; }
   }
   function save(){
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){}
   }
+  function normalizeMember(m){
+    return {
+      id: typeof m.id === 'string' ? m.id : uid(),
+      name: String(m.name || '').trim().slice(0, 16),
+      visas: Array.isArray(m.visas) ? m.visas.filter(function(v){ return VISA_BY_ID[v]; }) : [],
+      note: typeof m.note === 'string' ? m.note.slice(0, 120) : '',
+      ts: typeof m.ts === 'number' ? m.ts : Date.now()
+    };
+  }
+
+  /* ── 云端同步（Cloudflare Worker + D1 的 /api/*）；本地直接打开文件时自动退回单机模式 ── */
+  var API = (location.protocol === 'http:' || location.protocol === 'https:') ? '/api' : null;
+  var online = false;
+  var synced = null;
+  var syncPillEl = document.getElementById('syncPill');
+  var syncTextEl = document.getElementById('syncText');
+  var footDataEl = document.getElementById('footData');
+
+  function updateSyncPill(){
+    if (!syncPillEl) return;
+    if (!API){
+      syncPillEl.hidden = true;
+      if (footDataEl) footDataEl.textContent = '登记数据保存在当前这台设备的浏览器里，换设备或清理缓存后不会自动带过去。';
+      return;
+    }
+    syncPillEl.hidden = false;
+    syncPillEl.setAttribute('data-state', online ? 'online' : (synced === null ? 'connecting' : 'offline'));
+    if (syncTextEl) syncTextEl.textContent = online ? '已同步' : (synced === null ? '连接中' : '离线重试中');
+    if (footDataEl) footDataEl.textContent = online
+      ? '登记数据实时同步到这个小群的云端小本子，群里每个人打开链接看到的都是同一份名单。'
+      : '暂时连不上云端，正在自动重试；登记前请确认右上角的同步灯是绿色的。';
+  }
+
+  function apiFetch(path, opts){
+    if (!API) return Promise.reject(new Error('no-api'));
+    var init = Object.assign({method:'GET', headers:{'Accept':'application/json'}}, opts || {});
+    init.headers = Object.assign({}, init.headers);
+    if (init.body) init.headers['Content-Type'] = 'application/json';
+    return fetch(API + path, init).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if (!r.ok){
+          var err = new Error((j && (j.message || j.error)) || ('HTTP ' + r.status));
+          err.status = r.status; err.data = j;
+          throw err;
+        }
+        return j;
+      });
+    });
+  }
+
+  function findMe(){
+    if (!store.me) return null;
+    for (var k = 0; k < store.members.length; k++){ if (store.members[k].id === store.me) return store.members[k]; }
+    return null;
+  }
+
+  function applyState(j, skipTotal){
+    if (!j || !Array.isArray(j.members)) return;
+    store.members = j.members.map(normalizeMember).filter(function(m){ return m.name; });
+    if (!skipTotal && j.total != null) store.total = clampInt(j.total, 0, 99, 0);
+    if (!findMe()) store.me = null;
+    save();
+    render();
+  }
+
+  function isNoBackend(err){ return !!(err && (err.status === 404 || err.status === 405 || err.status === 501)); }
+
+  function pushTotal(v){
+    if (!API) return;
+    apiFetch('/total', {method:'PUT', body: JSON.stringify({total: v})}).then(function(){
+      pendingTotalPush = false; online = true; synced = true; updateSyncPill();
+    }).catch(function(err){
+      if (isNoBackend(err)){ API = null; updateSyncPill(); return; }
+      online = false; updateSyncPill();
+    });
+  }
+
+  function pullState(){
+    if (!API) return Promise.resolve();
+    return apiFetch('/state').then(function(j){
+      online = true; synced = true;
+      applyState(j, pendingTotalPush);
+      if (pendingTotalPush) pushTotal(store.total);
+      updateSyncPill();
+    }).catch(function(err){
+      if (isNoBackend(err)){ API = null; online = false; synced = null; updateSyncPill(); return; }
+      online = false;
+      updateSyncPill();
+    });
+  }
 
   /* ── 计算 ─────────────────────────────────────────────── */
   function canGo(m, d){ return !!(d.base || d.need.some(function(v){ return m.visas.indexOf(v) !== -1; })); }
 
-  function compute(members){
+  function compute(members, activeDests){
     var n = members.length;
-    var dests = DESTS.map(function(d){
+    var dests = activeDests.map(function(d){
       var go = members.filter(function(m){ return canGo(m, d); });
       var no = members.filter(function(m){ return !canGo(m, d); });
-      var tier = n === 0 ? 'none' : (go.length === n ? 'all' : (go.length > 0 ? 'some' : 'none'));
+      var tier;
+      if (d.base) tier = 'all';                 // 默认中国大陆护照：免签 / 落地签直接可去
+      else if (n === 0) tier = 'none';
+      else tier = go.length === n ? 'all' : (go.length > 0 ? 'some' : 'none');
       return Object.assign({}, d, {go:go, no:no, count:go.length, tier:tier});
     });
     var all = dests.filter(function(d){ return d.tier === 'all'; }).sort(function(a,b){ return b.appeal - a.appeal; });
@@ -615,6 +736,12 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     return '靠手里的 ' + names.join(' / ') + ' 拼出来';
   }
 
+  function tierLabel(d, n){
+    if (d.tier === 'all') return n ? ('全员可去 · ' + d.count + '/' + n) : (d.kind === 'voa' ? '落地签可去' : '免签可去');
+    if (d.tier === 'some') return '部分可去 · ' + d.count + '/' + n;
+    return n ? ('暂不可去 · 0/' + n) : '暂不可去 · 还没人登记签证';
+  }
+
   /* ── DOM 引用 ─────────────────────────────────────────── */
   var overlay = $('checkinOverlay'), sheetClose = $('sheetClose'), sheetTitle = $('sheetTitle'),
       nameInput = $('nameInput'), noteInput = $('noteInput'), visaGrid = $('visaGrid'),
@@ -622,25 +749,25 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
       formMsg = $('formMsg'), toastEl = $('toast'),
       ringFill = $('ringFill'), ringPct = $('ringPct'), ringFrac = $('ringFrac'),
       heroAvatars = $('heroAvatars'), progressNote = $('progressNote'), totalInput = $('totalInput'),
-      topCount = $('topCount'), topTotal = $('topTotal'), openCheckinBtn = $('openCheckin'), heroCheckinBtn = $('heroCheckin'),
-      sampleBar = $('sampleBar'), sampleCta = $('sampleCta'),
+      topCount = $('topCount'), topTotal = $('topTotal'), topTotalWrap = $('topTotalWrap'),
+      openCheckinBtn = $('openCheckin'), heroCheckinBtn = $('heroCheckin'),
+      segAllBtn = $('segAll'), segFreeBtn = $('segFree'), voaNote = $('voaNote'),
       pinsEl = $('pins'), mapTip = $('mapTip'), mapStage = $('mapStage'), landLayer = $('landLayer'),
       insightStrip = $('insightStrip'), topPick = $('topPick'),
       tierAllWrap = $('tierAllWrap'), tierAll = $('tierAll'), allCount = $('allCount'),
-      tierOneWrap = $('tierOneWrap'), tierOne = $('tierOne'),
+      tierOneWrap = $('tierOneWrap'), tierOne = $('tierOne'), tierOneEmpty = $('tierOneEmpty'),
       tierRestWrap = $('tierRestWrap'), tierRest = $('tierRest'),
       visaBars = $('visaBars'), memberCards = $('memberCards'), rosterHint = $('rosterHint');
 
   var picked = {};          // visa id -> true
-  var pendingOverwriteId = null;
+  var pendingOverwriteName = null;
+  var pendingTotalPush = false;
+  var submitting = false;
   var pinEls = {};
   var lastFocus = null;
   var RING_C = 2 * Math.PI * 56;
 
   /* ── 地图 ─────────────────────────────────────────────── */
-  var DEST_BY_COUNTRY = {};
-  DESTS.forEach(function(d){ (d.ids || []).forEach(function(cid){ DEST_BY_COUNTRY[cid] = d.id; }); });
-
   function initPins(){
     var html = '';
     DESTS.forEach(function(d){
@@ -666,19 +793,21 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     });
   }
 
-  var currentData = null, currentMembers = null;
+  var currentData = null;
 
   function tipHTML(d, n){
     var who;
     if (d.tier === 'none'){
-      who = '暂时没人有对应签证 · 还差 ' + d.no.map(function(m){ return esc(m.name); }).join('、');
+      who = n ? ('还差 ' + d.no.map(function(m){ return esc(m.name); }).join('、')) : '还没有人登记签证';
+    } else if (d.tier === 'all' && n === 0){
+      who = '默认持中国大陆护照即可';
     } else {
       who = d.go.map(function(m){ return esc(m.name); }).join('、');
       if (d.no.length) who += ' · 缺 ' + d.no.map(function(m){ return esc(m.name); }).join('、');
     }
-    var tierText = d.tier === 'all' ? ('全员可去 · ' + d.count + '/' + n) : (d.tier === 'some' ? ('部分可去 · ' + d.count + '/' + n) : ('暂不可去 · 0/' + n));
-    return '<div class="tip-head"><span class="flag">' + d.flag + '</span><b>' + esc(d.name) + '</b><span class="tip-count">' + d.count + '/' + n + '</span></div>' +
-           '<div class="tip-tier ' + d.tier + '">' + tierText + '</div>' +
+    var cnt = n ? (d.count + '/' + n) : (d.tier === 'all' ? (d.kind === 'voa' ? '落地签' : '免签') : '0');
+    return '<div class="tip-head"><span class="flag">' + d.flag + '</span><b>' + esc(d.name) + '</b><span class="tip-count">' + cnt + '</span></div>' +
+           '<div class="tip-tier ' + d.tier + '">' + tierLabel(d, n) + '</div>' +
            '<div class="tip-who">' + who + '</div>' +
            (d.basis ? '<div class="tip-basis">' + esc(d.basis) + '</div>' : '');
   }
@@ -688,9 +817,8 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     var d = currentData.byId[id], p = MARKERS[id];
     if (!d || !p) return;
     mapTip.innerHTML = tipHTML(d, currentData.n);
-    var xp = p[0] / 1000 * 100, yp = p[1] / MAP_H * 100;
-    mapTip.style.left = xp + '%';
-    mapTip.style.top = yp + '%';
+    mapTip.style.left = (p[0] / 1000 * 100) + '%';
+    mapTip.style.top = (p[1] / MAP_H * 100) + '%';
     mapTip.classList.toggle('is-left', p[0] < 190);
     mapTip.classList.toggle('is-right', p[0] > 810);
     mapTip.classList.toggle('is-below', p[1] < 92);
@@ -711,7 +839,7 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !mapTip.hidden) hideTip(); });
 
   function updateMap(data){
-    // 国家高亮：取引用该国的目的地里最好的层级
+    // 国家高亮：取引用该国的目的地里最好的层级（被排除的落地签目的地不在 data.dests 里，自动恢复原色）
     var best = {};
     data.dests.forEach(function(d){
       var rank = d.tier === 'all' ? 2 : (d.tier === 'some' ? 1 : 0);
@@ -726,64 +854,85 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
       p.classList.toggle('s-some', r === 1);
     });
     var top = data.all[0];
-    data.dests.forEach(function(d){
-      var el = pinEls[d.id];
-      if (!el) return;
+    Object.keys(pinEls).forEach(function(id){
+      var el = pinEls[id], d = data.byId[id];
+      if (!d){ el.hidden = true; el.classList.remove('is-active', 'is-top'); return; }
+      el.hidden = false;
       el.setAttribute('data-tier', d.tier);
       el.classList.toggle('is-top', !!top && top.id === d.id);
-      var label = d.name + '，' + (d.tier === 'all' ? '全员可去 ' : (d.tier === 'some' ? '部分可去 ' : '暂不可去 ')) + d.count + '/' + data.n;
-      el.setAttribute('aria-label', label);
+      el.setAttribute('aria-label', d.name + '，' + tierLabel(d, data.n));
     });
     if (!mapTip.hidden){
       var fid = mapTip.getAttribute('data-for');
-      if (fid && currentData) showTip(fid);
+      if (fid){ if (currentData && currentData.byId[fid]) showTip(fid); else hideTip(); }
     }
   }
 
   /* ── 渲染：进度 ───────────────────────────────────────── */
-  function renderProgress(usingSample){
-    var members = usingSample ? SAMPLE : store.members;
+  function renderProgress(members){
     var registered = members.length;
-    var total = Math.max(store.total, 1);
-    var pct = Math.min(100, Math.round(registered / total * 100));
-    ringFill.style.strokeDasharray = RING_C.toFixed(2);
-    ringFill.style.strokeDashoffset = (RING_C * (1 - pct / 100)).toFixed(2);
-    ringPct.textContent = pct + '%';
-    ringFrac.textContent = registered + ' / ' + total + ' 人';
+    var total = store.total > 0 ? store.total : 0;
+    if (total > 0){
+      var pct = Math.min(100, Math.round(registered / total * 100));
+      ringFill.style.strokeDasharray = RING_C.toFixed(2);
+      ringFill.style.strokeDashoffset = (RING_C * (1 - pct / 100)).toFixed(2);
+      ringPct.textContent = pct + '%';
+      ringFrac.textContent = registered + ' / ' + total + ' 人';
+      topTotalWrap.hidden = false;
+      topTotal.textContent = total;
+    } else {
+      ringFill.style.strokeDasharray = RING_C.toFixed(2);
+      ringFill.style.strokeDashoffset = RING_C.toFixed(2);
+      ringPct.textContent = registered;
+      ringFrac.textContent = '人已登记';
+      topTotalWrap.hidden = true;
+    }
     topCount.textContent = registered;
-    topTotal.textContent = total;
-    if (document.activeElement !== totalInput) totalInput.value = store.total;
+    if (document.activeElement !== totalInput) totalInput.value = total > 0 ? total : '';
     heroAvatars.innerHTML = registered
       ? avatarsHTML(members, 30, 8)
       : '<span class="av-more">还没有人登记</span>';
-    if (usingSample){
-      progressNote.textContent = '示例演示中：4 位示例成员的数据，真实登记还是 0 人。';
-    } else if (registered >= total) {
+    if (registered === 0){
+      progressNote.textContent = total > 0
+        ? '还没有人登记，点上面的按钮第一个上船。'
+        : '还没有人登记。填上本群人数，就能看到登记比例。';
+    } else if (total > 0 && registered >= total) {
       progressNote.textContent = '全员到齐，可以开始挑地方了。';
+    } else if (total > 0) {
+      progressNote.textContent = '还差 ' + (total - registered) + ' 位，把链接发到群里喊一声。';
     } else {
-      progressNote.textContent = '还差 ' + (total - registered) + ' 位，把页面发到群里喊一声。';
+      progressNote.textContent = '已登记 ' + registered + ' 人。填上本群人数，就能看到登记比例。';
     }
-    var label = store.me ? '更新我的登记' : '登记我的签证';
+    var label = findMe() ? '更新我的登记' : '登记我的签证';
     openCheckinBtn.textContent = label;
     heroCheckinBtn.textContent = label;
-    sampleBar.hidden = !usingSample;
   }
 
   /* ── 渲染：推荐 ───────────────────────────────────────── */
   function ticketHTML(d, members, n){
     var unlock = unlockText(d, members) + (d.basis && !d.base ? ' · ' + d.basis : '');
+    var stubMain, stubCap, whoTxt;
+    if (n === 0){
+      stubMain = '<strong class="is-word">' + (d.kind === 'voa' ? '落地签' : '免签') + '</strong>';
+      stubCap = '凭中国护照';
+      whoTxt = '默认全员持中国大陆护照';
+    } else {
+      stubMain = '<strong>' + d.count + '<span>/' + n + '</span></strong>';
+      stubCap = '全员可去';
+      whoTxt = n + ' 个人都能去';
+    }
     return '<article class="ticket" data-dest="' + d.id + '">' +
       '<div class="ticket-main">' +
         '<p class="eyebrow">Top Pick · 首选</p>' +
         '<h3 class="ticket-name"><span class="flag">' + d.flag + '</span>' + esc(d.name) + '</h3>' +
         '<p class="ticket-sub">' + esc(d.sub) + '</p>' +
         '<p class="ticket-note">' + esc(unlock) + '</p>' +
-        '<div class="ticket-who">' + avatarsHTML(members, 28, 10) + '<span>' + n + ' 个人都能去</span></div>' +
+        '<div class="ticket-who">' + (n ? avatarsHTML(members, 28, 10) : '') + '<span>' + whoTxt + '</span></div>' +
       '</div>' +
       '<div class="ticket-stub" aria-hidden="true">' +
         '<span class="stub-label">All Aboard</span>' +
-        '<strong>' + d.count + '<span>/' + n + '</span></strong>' +
-        '<span class="stub-cap">全员可去</span>' +
+        stubMain +
+        '<span class="stub-cap">' + stubCap + '</span>' +
         '<span class="stamp">可出发</span>' +
       '</div>' +
     '</article>';
@@ -791,8 +940,9 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
 
   function cardAllHTML(d, members, n){
     var note = d.base ? d.basis : (unlockText(d, members) + (d.basis ? ' · ' + d.basis : ''));
+    var pill = n ? ('全员 ' + d.count + '/' + n) : (d.kind === 'voa' ? '落地签' : '免签');
     return '<article class="dcard" data-dest="' + d.id + '">' +
-      '<div class="dcard-top"><h4><span class="flag">' + d.flag + '</span>' + esc(d.name) + '</h4><span class="pill pill-all">全员 ' + d.count + '/' + n + '</span></div>' +
+      '<div class="dcard-top"><h4><span class="flag">' + d.flag + '</span>' + esc(d.name) + '</h4><span class="pill pill-all">' + pill + '</span></div>' +
       '<p class="dcard-sub">' + esc(d.sub) + '</p>' +
       '<p class="dcard-note">' + esc(note) + '</p>' +
     '</article>';
@@ -832,11 +982,19 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     tierAllWrap.hidden = restAll.length === 0;
     allCount.textContent = '共 ' + data.all.length + ' 个，首选已经单独拎出来了';
 
-    tierOne.innerHTML = data.one.map(function(d){ return cardOneHTML(d, members, n); }).join('');
-    tierOneWrap.hidden = data.one.length === 0;
-
-    tierRest.innerHTML = data.rest.map(function(d){ return rowRestHTML(d, members, n); }).join('');
-    tierRestWrap.hidden = data.rest.length === 0;
+    if (n === 0){
+      tierOne.innerHTML = '';
+      tierOneEmpty.hidden = false;
+      tierOneWrap.hidden = false;
+      tierRest.innerHTML = '';
+      tierRestWrap.hidden = true;
+    } else {
+      tierOneEmpty.hidden = true;
+      tierOne.innerHTML = data.one.map(function(d){ return cardOneHTML(d, members, n); }).join('');
+      tierOneWrap.hidden = data.one.length === 0;
+      tierRest.innerHTML = data.rest.map(function(d){ return rowRestHTML(d, members, n); }).join('');
+      tierRestWrap.hidden = data.rest.length === 0;
+    }
 
     if (n < 2){
       insightStrip.hidden = true;
@@ -859,14 +1017,14 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     return '<span class="mchip"><span class="flag">' + v.flag + '</span>' + esc(v.short) + '</span>';
   }
 
-  function renderRoster(members, data, usingSample){
+  function renderRoster(members, data){
     var n = data.n;
     visaBars.innerHTML = data.visaCounts.map(function(v){
       var c = v.holders.length;
       var w = n ? Math.round(c / n * 100) : 0;
       var who = c
         ? esc(v.holders.map(function(m){ return m.name; }).join('、'))
-        : '<span class="dim">暂无人持有</span>';
+        : '<span class="dim">' + (n ? '暂无人持有' : '还没有人登记') + '</span>';
       return '<div class="vrow">' +
         '<div class="vrow-top"><span class="vname"><span class="flag">' + v.flag + '</span>' + esc(v.name) + '签</span>' +
         '<span class="vval">' + c + '<small> / ' + n + ' 人</small></span></div>' +
@@ -875,36 +1033,47 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
       '</div>';
     }).join('');
 
-    memberCards.innerHTML = members.map(function(m, i){
-      var vis = VISAS.filter(function(v){ return m.visas.indexOf(v.id) !== -1; });
-      return '<article class="mcard' + (!usingSample && store.me === m.id ? ' is-me' : '') + '">' +
-        '<header class="mhead">' + avatarHTML(m, 40) +
-          '<div class="mhead-txt"><h4>' + esc(m.name) + '</h4><p>' + (vis.length ? vis.length + ' 张签证' : '暂无签证登记') + ' · 第 ' + (i + 1) + ' 位登记</p></div>' +
-          (!usingSample && store.me === m.id ? '<span class="badge-me">我</span>' : '') +
-        '</header>' +
-        '<div class="mchips">' + (vis.length ? vis.map(function(v){ return chipHTML(v.id); }).join('') : '<span class="mchip-empty">还没勾选签证</span>') + '</div>' +
-        (m.note ? '<p class="mnote">“' + esc(m.note) + '”</p>' : '') +
-      '</article>';
-    }).join('');
+    if (n === 0){
+      memberCards.innerHTML = '<p class="empty-line">还没有人登记。点右上角「登记我的签证」，填上昵称、勾选签证，就能在名单里看到自己。</p>';
+    } else {
+      memberCards.innerHTML = members.map(function(m, i){
+        var vis = VISAS.filter(function(v){ return m.visas.indexOf(v.id) !== -1; });
+        return '<article class="mcard' + (store.me === m.id ? ' is-me' : '') + '">' +
+          '<header class="mhead">' + avatarHTML(m, 40) +
+            '<div class="mhead-txt"><h4>' + esc(m.name) + '</h4><p>' + (vis.length ? vis.length + ' 张签证' : '暂无额外签证') + ' · 第 ' + (i + 1) + ' 位登记</p></div>' +
+            (store.me === m.id ? '<span class="badge-me">我</span>' : '') +
+          '</header>' +
+          '<div class="mchips">' + (vis.length ? vis.map(function(v){ return chipHTML(v.id); }).join('') : '<span class="mchip-empty">只持中国大陆护照</span>') + '</div>' +
+          (m.note ? '<p class="mnote">“' + esc(m.note) + '”</p>' : '') +
+        '</article>';
+      }).join('');
+    }
 
-    rosterHint.textContent = usingSample
-      ? '当前是 4 位示例成员，正式登记后这里换成你们自己的名单。'
-      : '共 ' + n + ' 人登记 · 数据保存在这台设备上';
+    rosterHint.textContent = n
+      ? ('共 ' + n + ' 人登记 · 默认全员持中国大陆护照')
+      : '还没有人登记';
+  }
+
+  function syncSeg(){
+    segAllBtn.setAttribute('aria-pressed', store.hideVoa ? 'false' : 'true');
+    segFreeBtn.setAttribute('aria-pressed', store.hideVoa ? 'true' : 'false');
+    voaNote.hidden = !store.hideVoa;
   }
 
   /* ── 总渲染 ───────────────────────────────────────────── */
   function render(){
-    var usingSample = store.members.length === 0;
-    var members = usingSample ? SAMPLE : store.members;
-    var data = compute(members);
-    currentData = data; currentMembers = members;
+    var members = store.members;
+    var activeDests = DESTS.filter(function(d){ return !(store.hideVoa && d.kind === 'voa'); });
+    var data = compute(members, activeDests);
+    currentData = data;
 
-    renderProgress(usingSample);
+    syncSeg();
+    renderProgress(members);
     updateMap(data);
     renderPicks(members, data);
-    renderRoster(members, data, usingSample);
+    renderRoster(members, data);
 
-    switchBtn.hidden = !(store.me && !usingSample);
+    switchBtn.hidden = !findMe();
   }
 
   /* ── 登记弹层 ─────────────────────────────────────────── */
@@ -937,23 +1106,17 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
   }
 
   function resetOverwrite(){
-    if (pendingOverwriteId){ pendingOverwriteId = null; }
+    pendingOverwriteName = null;
     formMsg.textContent = '';
-    var me = store.me ? store.members.filter(function(m){ return m.id === store.me; })[0] : null;
-    submitBtn.textContent = me ? '更新我的登记' : '盖章登记';
+    submitBtn.textContent = findMe() ? '更新我的登记' : '盖章登记';
   }
 
   function openCheckin(){
     lastFocus = document.activeElement;
-    pendingOverwriteId = null;
+    pendingOverwriteName = null;
     formMsg.textContent = '';
     picked = {};
-    var me = null;
-    if (store.me){
-      for (var k = 0; k < store.members.length; k++){
-        if (store.members[k].id === store.me){ me = store.members[k]; break; }
-      }
-    }
+    var me = findMe();
     if (me){
       sheetTitle.textContent = '更新你的签证登记';
       nameInput.value = me.name;
@@ -989,6 +1152,38 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     toast._t = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
   }
 
+  function submitLocal(name, visas, note, me){
+    var lower = name.toLowerCase();
+    if (me){
+      var clash = store.members.filter(function(m){ return m.id !== me.id && m.name.toLowerCase() === lower; })[0];
+      if (clash){
+        formMsg.textContent = '「' + clash.name + '」已经被其他人登记了，换个昵称，或者让 TA 自己来更新。';
+        nameInput.focus();
+        return;
+      }
+      me.name = name; me.visas = visas; me.note = note;
+      save(); closeCheckin(); render(); toast('已更新 · ' + name);
+      return;
+    }
+    var existing = store.members.filter(function(m){ return m.name.toLowerCase() === lower; })[0];
+    if (existing){
+      if (pendingOverwriteName !== lower){
+        pendingOverwriteName = lower;
+        submitBtn.textContent = '更新 TA 的登记';
+        formMsg.textContent = '「' + existing.name + '」已经登记过。如果这就是你本人，再点一次按钮，会用现在填的内容更新 TA 的登记。';
+        return;
+      }
+      existing.name = name; existing.visas = visas; existing.note = note;
+      store.me = existing.id;
+      save(); closeCheckin(); render(); toast('已更新 · ' + name);
+      return;
+    }
+    var member = {id:uid(), name:name, visas:visas, note:note, ts:Date.now()};
+    store.members.push(member);
+    store.me = member.id;
+    save(); closeCheckin(); render(); toast('已登记 · ' + name + '，共 ' + store.members.length + ' 人');
+  }
+
   function submitCheckin(){
     var name = nameInput.value.trim().replace(/\s+/g, ' ').slice(0, 16);
     if (!name){
@@ -999,58 +1194,67 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     var visas = VISAS.filter(function(v){ return picked[v.id]; }).map(function(v){ return v.id; });
     var note = noteInput.value.trim().slice(0, 120);
     var lower = name.toLowerCase();
+    var me = findMe();
 
-    var meIdx = -1;
-    if (store.me){
-      for (var i = 0; i < store.members.length; i++){ if (store.members[i].id === store.me){ meIdx = i; break; } }
-    }
+    if (!API){ submitLocal(name, visas, note, me); return; }
+    if (submitting) return;
 
-    if (meIdx !== -1){
-      var clash = store.members.filter(function(m, j){ return j !== meIdx && m.name.toLowerCase() === lower; })[0];
-      if (clash){
-        formMsg.textContent = '「' + clash.name + '」已经被其他人登记了，换个昵称，或者让 TA 自己来更新。';
-        nameInput.focus();
-        return;
-      }
-      store.members[meIdx] = Object.assign({}, store.members[meIdx], {name:name, visas:visas, note:note});
+    var payload = me
+      ? {id: me.id, name: name, visas: visas, note: note}
+      : {name: name, visas: visas, note: note, overwrite: pendingOverwriteName === lower};
+
+    submitting = true;
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = '.65';
+
+    apiFetch('/join', {method:'POST', body: JSON.stringify(payload)}).then(function(res){
+      online = true; synced = true;
+      var wasUpdate = !!(res.updated || me);
+      if (res.member && res.member.id) store.me = res.member.id;
+      if (res.state) applyState(res.state);
       save();
       closeCheckin();
       render();
-      toast('已更新 · ' + name);
-      return;
-    }
-
-    var existing = store.members.filter(function(m){ return m.name.toLowerCase() === lower; })[0];
-    if (existing){
-      if (pendingOverwriteId !== existing.id){
-        pendingOverwriteId = existing.id;
+      toast(wasUpdate ? ('已更新 · ' + name) : ('已登记 · ' + name + '，共 ' + store.members.length + ' 人'));
+      updateSyncPill();
+      pullState();
+    }).catch(function(err){
+      if (isNoBackend(err)){
+        // 纯静态托管（如 GitHub Pages）没有 /api 后端：自动切成单机模式继续登记
+        API = null; updateSyncPill();
+        submitLocal(name, visas, note, me);
+        return;
+      }
+      if (err && err.status === 409){
+        var c = (err.data && err.data.conflict) || {};
+        if (err.data && err.data.error === 'name_taken'){
+          pendingOverwriteName = null;
+          formMsg.textContent = '「' + (c.name || name) + '」已经被其他人登记了，换个昵称，或者让 TA 自己来更新。';
+          return;
+        }
+        pendingOverwriteName = lower;
         submitBtn.textContent = '更新 TA 的登记';
-        formMsg.textContent = '「' + existing.name + '」已经登记过。如果这就是你本人，再点一次按钮，会用现在填的内容更新 TA 的登记。';
+        formMsg.textContent = '「' + (c.name || name) + '」已经登记过。如果这就是你本人，再点一次按钮，会用现在填的内容更新 TA 的登记。';
         return;
       }
-      existing.name = name; existing.visas = visas; existing.note = note; existing.ts = existing.ts || Date.now();
-      store.me = existing.id;
-      save();
-      closeCheckin();
-      render();
-      toast('已更新 · ' + name);
-      return;
-    }
-
-    var member = {id:uid(), name:name, visas:visas, note:note, ts:Date.now()};
-    store.members.push(member);
-    store.me = member.id;
-    save();
-    closeCheckin();
-    render();
-    toast('已登记 · ' + name + '，共 ' + store.members.length + ' 人');
+      if (err && err.status === 400){
+        formMsg.textContent = (err.data && err.data.message) || '内容格式好像不太对，检查一下昵称再试。';
+        return;
+      }
+      online = false;
+      updateSyncPill();
+      formMsg.textContent = '网络好像开小差了，内容还在，稍等两秒再点一次。';
+    }).then(function(){
+      submitting = false;
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = '';
+    });
   }
 
   /* ── 事件绑定 ─────────────────────────────────────────── */
   function bindEvents(){
     openCheckinBtn.addEventListener('click', openCheckin);
     heroCheckinBtn.addEventListener('click', openCheckin);
-    sampleCta.addEventListener('click', openCheckin);
     sheetClose.addEventListener('click', closeCheckin);
     skipBtn.addEventListener('click', closeCheckin);
     submitBtn.addEventListener('click', submitCheckin);
@@ -1061,13 +1265,13 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     });
 
     nameInput.addEventListener('input', resetOverwrite);
-    nameInput.addEventListener('keydown', function(e){
-      if (e.key === 'Enter'){ e.preventDefault(); noteInput.focus(); }
-    });
+    // 注意：昵称框不再监听回车去跳转到备注框。中文输入法里按回车确认候选词时跳焦点，
+    // 会把刚输入的昵称提交进备注框。两个输入框互不联动。
+    noteInput.addEventListener('input', function(){ if (pendingOverwriteName){ pendingOverwriteName = null; formMsg.textContent = ''; } });
 
     switchBtn.addEventListener('click', function(){
       store.me = null; save();
-      pendingOverwriteId = null;
+      pendingOverwriteName = null;
       formMsg.textContent = '';
       picked = {};
       nameInput.value = ''; noteInput.value = '';
@@ -1078,12 +1282,24 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
       nameInput.focus();
     });
 
+    segAllBtn.addEventListener('click', function(){
+      if (store.hideVoa === false) return;
+      store.hideVoa = false; save(); render();
+    });
+    segFreeBtn.addEventListener('click', function(){
+      if (store.hideVoa === true) return;
+      store.hideVoa = true; save(); render();
+    });
+
     totalInput.addEventListener('change', function(){
-      var v = clampInt(totalInput.value, 1, 99, store.total);
+      var raw = String(totalInput.value || '').trim();
+      var v = raw === '' ? 0 : clampInt(raw, 1, 99, store.total);
       store.total = v;
-      totalInput.value = v;
+      totalInput.value = v > 0 ? v : '';
       save();
       render();
+      pendingTotalPush = true;
+      pushTotal(v);
     });
     totalInput.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); totalInput.blur(); } });
   }
@@ -1094,6 +1310,14 @@ textarea{resize:vertical;min-height:64px;line-height:1.6}
     buildVisaGrid();
     bindEvents();
     render();
+
+    if (API){
+      updateSyncPill();
+      pullState();
+      setInterval(function(){ if (!document.hidden) pullState(); }, 15000);
+      window.addEventListener('focus', function(){ pullState(); });
+      document.addEventListener('visibilitychange', function(){ if (!document.hidden) pullState(); });
+    }
 
     if (draft && draft.open){
       openCheckin();
