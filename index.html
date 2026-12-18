@@ -1,0 +1,1123 @@
+<title>同行签证星图</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="给旅行小群用的签证登记页：每人输入昵称，勾选自己持有的日本、韩国、申根、英美澳新等常见签证并写备注；页面用世界地图点亮目的地，统计已登记人数比例、签证分布与成员名单，并推荐全员通行或只差一人的共同目的地。深蓝夜航图风格。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* ─────────────────────────────────────────────────────────────
+   PLAN
+   Color 夜航图：墨蓝海面 #081120 · 海图陆块 #182b44 · 黄铜 #c8933f（全员通行，已过色盲校验）
+                 · 青绿 #1fa59f（部分可去）· 纸白 #eef2f7 · 雾灰 #9aabbf
+   Type  Noto Serif SC（标题）+ Noto Sans SC（正文）+ Space Grotesk（数字与拉丁标签）
+   Layout 浮岛胶囊顶栏 → 左文右进度环的首屏 → 全宽世界海图 → 首选票根 + 分层目的地 → 签证分布 / 名单
+   ───────────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --bg:#081120; --bg-elev:#0c1728; --panel:#0f1d31; --panel-2:#132640;
+  --line:rgba(163,192,228,.14); --line-2:rgba(163,192,228,.28);
+  --fg:#eef2f7; --muted:#9aabbf; --faint:#6c7f96;
+  --land:#182b44; --land-edge:#0c1a2e; --dest-off:#3a5478;
+  --brass:#c8933f; --brass-hi:#e0b46a; --brass-soft:rgba(200,147,63,.15);
+  --teal:#1fa59f; --teal-hi:#62cdc6; --teal-soft:rgba(31,165,159,.16);
+  --danger:#e28573;
+  --shadow:0 24px 60px -28px rgba(0,0,0,.78);
+  --r-lg:22px; --r-md:16px;
+  --sans:"Noto Sans SC",ui-sans-serif,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --data:"Space Grotesk","Noto Sans SC",ui-sans-serif,sans-serif;
+}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:
+    radial-gradient(1100px 560px at 10% -8%,rgba(60,106,166,.24),transparent 62%),
+    radial-gradient(900px 500px at 98% 2%,rgba(200,147,63,.10),transparent 60%),
+    var(--bg);
+  color:var(--fg);
+  font-family:var(--sans);
+  font-size:15px; line-height:1.7;
+  padding-left:max(18px,env(safe-area-inset-left,0px));
+  padding-right:max(18px,env(safe-area-inset-right,0px));
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+h1,h2,h3,h4,h5,p,ul{margin:0}
+ul{padding:0;list-style:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+[hidden]{display:none !important}
+.wrap{max-width:1120px;margin-inline:auto}
+.eyebrow{font-family:var(--data);font-size:.7rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--brass-hi)}
+.flag{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-style:normal}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;border:1px solid transparent;padding:12px 22px;font-weight:500;font-size:.94rem;letter-spacing:.02em;text-decoration:none;white-space:nowrap;transition:transform .2s,background .2s,border-color .2s,box-shadow .2s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:linear-gradient(180deg,#e6ba72,#c8933f);color:#1d1305;box-shadow:0 10px 26px -10px rgba(200,147,63,.65),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-primary:hover{box-shadow:0 14px 32px -10px rgba(200,147,63,.85),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-ghost{background:rgba(163,192,228,.06);border-color:var(--line-2);color:var(--fg)}
+.btn-ghost:hover{background:rgba(163,192,228,.12)}
+.btn-sm{padding:8px 16px;font-size:.86rem}
+.btn:focus-visible,.pin:focus-visible,.visa-opt:focus-visible,.link-btn:focus-visible,input:focus-visible,textarea:focus-visible,.drow:focus-visible{outline:2px solid var(--teal-hi);outline-offset:2px}
+.link-btn{background:none;border:0;padding:0;color:var(--brass-hi);text-decoration:underline;text-underline-offset:3px;font-size:inherit}
+
+/* top bar */
+.topbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1120px;margin:14px auto 0;padding:8px 10px 8px 16px;border-radius:999px;background:rgba(10,21,39,.8);border:1px solid var(--line);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 14px 34px -20px rgba(0,0,0,.85)}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;font-family:var(--serif);font-weight:700;letter-spacing:.05em;font-size:1rem;white-space:nowrap}
+.brand-mark{width:25px;height:25px;color:var(--brass-hi);flex:none}
+.topbar-right{display:flex;align-items:center;gap:14px;min-width:0}
+.top-progress{font-family:var(--data);font-size:.8rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.top-progress b{color:var(--fg);font-weight:600}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:44px;align-items:end;padding-block:70px 42px}
+.hero h1{font-family:var(--serif);font-weight:900;font-size:clamp(2.05rem,5vw,3.75rem);line-height:1.18;letter-spacing:.01em;margin-top:16px;text-wrap:balance}
+.lede{margin-top:20px;max-width:33em;color:var(--muted);font-size:1.02rem;line-height:1.85}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.progress-card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 22px 20px;display:flex;flex-direction:column;align-items:center;gap:13px;box-shadow:var(--shadow);min-width:0}
+.progress-card .eyebrow{align-self:flex-start}
+.ring-wrap{position:relative;width:146px;height:146px}
+.ring{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring-track{fill:none;stroke:rgba(163,192,228,.14);stroke-width:6}
+.ring-fill{fill:none;stroke:var(--brass);stroke-width:6;stroke-linecap:round;stroke-dasharray:351.86;stroke-dashoffset:351.86;transition:stroke-dashoffset .8s cubic-bezier(.2,.7,.2,1)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.ring-center strong{font-family:var(--data);font-size:1.9rem;font-weight:700;line-height:1}
+.ring-center span{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.avs{display:flex;flex-wrap:wrap;justify-content:center;min-height:30px}
+.av{width:var(--sz,28px);height:var(--sz,28px);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:calc(var(--sz,28px) * .42);font-weight:600;background:var(--av-bg);color:var(--av-fg);box-shadow:0 0 0 2px var(--panel);flex:none;line-height:1;font-family:var(--sans)}
+.avs .av + .av{margin-left:-7px}
+.av.is-dim{opacity:.3;filter:saturate(.35)}
+.av-more{font-size:.76rem;color:var(--muted);align-self:center;margin-left:8px;font-family:var(--data)}
+.progress-note{font-size:.8rem;color:var(--muted);text-align:center;line-height:1.6;text-wrap:balance}
+.total-edit{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--faint);white-space:nowrap}
+.total-edit input{width:48px;background:rgba(8,17,32,.65);border:1px solid var(--line-2);border-radius:9px;padding:3px 4px;text-align:center;color:var(--fg);font-family:var(--data);font-size:.84rem;-moz-appearance:textfield}
+.total-edit input::-webkit-outer-spin-button,.total-edit input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* atlas */
+.atlas{padding-block:8px 0}
+.sample-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;margin-bottom:14px;border-radius:14px;border:1px dashed rgba(224,180,106,.45);background:var(--brass-soft);font-size:.86rem;color:var(--fg)}
+.sample-tag{font-family:var(--data);font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--brass);color:#1d1305}
+.map-panel{background:linear-gradient(180deg,#0d1c31 0%,#0b172a 55%,#091424 100%);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden}
+.map-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px 24px;padding:22px 26px 14px;flex-wrap:wrap}
+.map-title{font-family:var(--serif);font-weight:700;font-size:clamp(1.15rem,2.1vw,1.5rem);margin-top:6px;line-height:1.4;text-wrap:balance}
+.legend{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.lg{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.lg-all{background:var(--brass);box-shadow:0 0 0 3px rgba(200,147,63,.22)}
+.lg-some{background:var(--teal)}
+.lg-none{background:var(--dest-off)}
+.map-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.map-stage{position:relative;background:radial-gradient(62% 86% at 50% 46%,rgba(44,90,150,.30),transparent 72%)}
+.world{display:block;width:100%;height:auto;user-select:none}
+.world .grid path{fill:none;stroke:rgba(150,185,225,.11);stroke-width:.8;stroke-dasharray:2 5}
+.world .land path{fill:var(--land);stroke:var(--land-edge);stroke-width:.55;transition:fill .6s ease}
+.world .land path.s-some{fill:var(--teal);fill-opacity:.78}
+.world .land path.s-all{fill:var(--brass);fill-opacity:.92}
+.pins{position:absolute;inset:0}
+.pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;display:grid;place-items:center;background:none;border:0;padding:0;border-radius:50%;z-index:2}
+.pin-dot{width:9px;height:9px;border-radius:50%;background:var(--dest-off);box-shadow:0 0 0 2px rgba(8,17,32,.92);transition:transform .25s ease}
+.pin[data-tier="some"] .pin-dot{background:var(--teal);box-shadow:0 0 0 2px rgba(8,17,32,.92),0 0 10px rgba(31,165,159,.7)}
+.pin[data-tier="all"] .pin-dot{background:var(--brass);box-shadow:0 0 0 2px rgba(8,17,32,.92),0 0 12px rgba(200,147,63,.8)}
+.pin.is-top::before{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:1px solid rgba(224,180,106,.65);animation:pinpulse 2.8s ease-out infinite}
+@keyframes pinpulse{0%{transform:scale(.5);opacity:.95}70%{transform:scale(1.55);opacity:0}100%{transform:scale(1.55);opacity:0}}
+.pin:hover .pin-dot,.pin.is-active .pin-dot,.pin:focus-visible .pin-dot{transform:scale(1.5)}
+.pin:hover,.pin.is-active,.pin:focus-visible{z-index:4}
+.map-tip{position:absolute;z-index:6;width:max-content;max-width:220px;padding:10px 12px;border-radius:12px;background:rgba(9,20,36,.97);border:1px solid var(--line-2);box-shadow:0 18px 44px -16px rgba(0,0,0,.85);pointer-events:none;font-size:.78rem;line-height:1.55;transform:translate(-50%,calc(-100% - 16px))}
+.map-tip.is-below{transform:translate(-50%,16px)}
+.map-tip.is-left{transform:translate(-14%,calc(-100% - 16px))}
+.map-tip.is-right{transform:translate(-86%,calc(-100% - 16px))}
+.map-tip.is-below.is-left{transform:translate(-14%,16px)}
+.map-tip.is-below.is-right{transform:translate(-86%,16px)}
+.tip-head{display:flex;align-items:center;gap:6px;font-size:.86rem}
+.tip-head b{font-weight:600}
+.tip-count{margin-left:auto;padding-left:10px;font-family:var(--data);color:var(--muted);font-variant-numeric:tabular-nums}
+.tip-tier{font-weight:500;margin-top:2px}
+.tip-tier.all{color:var(--brass-hi)} .tip-tier.some{color:var(--teal-hi)} .tip-tier.none{color:var(--faint)}
+.tip-who{color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.tip-basis{color:var(--faint);margin-top:5px;border-top:1px solid var(--line);padding-top:5px}
+.map-hint{display:none;font-size:.72rem;color:var(--faint);padding:8px 24px 12px;text-align:center}
+
+/* picks */
+.picks{padding-block:70px 8px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap;margin-bottom:20px}
+.sec-head h2{font-family:var(--serif);font-weight:900;font-size:clamp(1.6rem,3.2vw,2.35rem);margin-top:8px;line-height:1.3;text-wrap:balance}
+.sec-hint{color:var(--faint);font-size:.86rem;max-width:26em;line-height:1.7}
+.insight-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.insight{display:flex;flex-direction:column;gap:1px;padding:13px 18px;border-radius:var(--r-md);border:1px solid var(--line);background:rgba(15,29,49,.55);min-width:0}
+.insight-k{font-size:.76rem;color:var(--faint);letter-spacing:.06em}
+.insight strong{font-family:var(--data);font-size:1.5rem;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums}
+.insight .insight-names{font-family:var(--serif);font-size:1.1rem;font-weight:700;color:var(--brass-hi);line-height:1.85;overflow-wrap:anywhere}
+.insight-s{font-size:.78rem;color:var(--muted)}
+
+.ticket{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 216px;border-radius:var(--r-lg);border:1px solid rgba(224,180,106,.32);background:linear-gradient(135deg,#172a44 0%,#10203a 55%,#0e1b30 100%);box-shadow:var(--shadow);overflow:hidden;margin-bottom:26px}
+.ticket::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 120% at 100% 0%,rgba(200,147,63,.22),transparent 62%);pointer-events:none}
+.ticket-main{padding:30px 32px 28px;position:relative;min-width:0}
+.ticket-name{font-family:var(--serif);font-weight:900;font-size:clamp(2rem,4.4vw,3.05rem);line-height:1.16;margin-top:10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ticket-name .flag{font-size:.72em}
+.ticket-sub{color:var(--brass-hi);letter-spacing:.08em;font-size:.95rem;margin-top:8px}
+.ticket-note{color:var(--muted);margin-top:16px;max-width:36em;font-size:.94rem;line-height:1.8}
+.ticket-who{display:flex;align-items:center;gap:6px;margin-top:20px;font-size:.86rem;color:var(--muted);flex-wrap:wrap}
+.ticket-who .avs{justify-content:flex-start;min-height:0}
+.ticket-who .av{box-shadow:0 0 0 2px #12233c}
+.ticket-who > span{margin-left:8px}
+.ticket-stub{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:24px 18px;border-left:1px dashed rgba(224,180,106,.38);background:rgba(8,17,32,.42);text-align:center}
+.stub-label{font-family:var(--data);font-size:.66rem;letter-spacing:.24em;color:var(--brass-hi);font-weight:600}
+.ticket-stub strong{font-family:var(--data);font-size:3rem;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.ticket-stub strong span{font-size:1.3rem;color:var(--muted);font-weight:500}
+.stub-cap{font-size:.8rem;color:var(--muted);letter-spacing:.1em}
+.stamp{margin-top:12px;display:inline-block;padding:7px 12px 6px;border:2px solid var(--brass-hi);border-radius:10px;color:var(--brass-hi);font-family:var(--serif);font-weight:700;font-size:.95rem;letter-spacing:.18em;transform:rotate(-8deg);box-shadow:inset 0 0 0 2px rgba(224,180,106,.16)}
+
+.tier-block{margin-top:30px}
+.tier-title{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:1.18rem;font-weight:700;margin-bottom:14px;flex-wrap:wrap}
+.tier-title small{font-family:var(--sans);font-weight:400;font-size:.82rem;color:var(--faint)}
+.tier-dot{width:9px;height:9px;border-radius:50%;flex:none}
+.tier-dot.all{background:var(--brass)} .tier-dot.one{background:var(--teal)} .tier-dot.rest{background:var(--dest-off)}
+.dcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dcard{padding:18px 20px;border-radius:var(--r-md);border:1px solid var(--line);background:rgba(15,29,49,.6);display:flex;flex-direction:column;gap:6px;min-width:0;transition:border-color .25s,transform .25s,background .25s}
+.dcard:hover{border-color:var(--line-2);background:rgba(19,38,64,.75);transform:translateY(-2px)}
+.dcard-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dcard-top h4{font-family:var(--serif);font-size:1.22rem;font-weight:700;display:flex;align-items:center;gap:8px;min-width:0}
+.dcard-top .flag{font-size:1.05em}
+.dcard-sub{color:var(--faint);font-size:.84rem;letter-spacing:.04em}
+.dcard-note{color:var(--muted);font-size:.88rem;line-height:1.7;overflow-wrap:anywhere}
+.dcard-note b{color:var(--fg);font-weight:500}
+.dcard-note .alt{color:var(--faint)}
+.pill{font-family:var(--data);font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;letter-spacing:.04em;flex:none}
+.pill-all{background:var(--brass-soft);color:var(--brass-hi);border:1px solid rgba(224,180,106,.35)}
+.pill-one{background:var(--teal-soft);color:var(--teal-hi);border:1px solid rgba(98,205,198,.35)}
+.who-row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.who-row .avs{justify-content:flex-start;min-height:0}
+.who-row .av{box-shadow:0 0 0 2px #0f1d31}
+.drows{display:flex;flex-direction:column;gap:8px}
+.drow{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(15,29,49,.45);min-width:0}
+.drow-flag{font-size:1.15rem;text-align:center}
+.drow-main{display:flex;flex-direction:column;min-width:0}
+.drow-main b{font-weight:500;font-size:.95rem}
+.drow-main small{color:var(--faint);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drow-dots{display:flex;gap:4px}
+.drow-dots i{width:8px;height:8px;border-radius:50%;background:rgba(163,192,228,.18)}
+.drow-dots i.on{background:var(--teal)}
+.drow-count{font-family:var(--data);font-size:.86rem;color:var(--muted);min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.empty-line{color:var(--faint);font-size:.88rem;padding:6px 2px}
+
+/* stats + roster */
+.stats{padding-block:64px 8px}
+.stats-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+.panel{background:linear-gradient(180deg,rgba(19,38,64,.8),rgba(15,29,49,.8));border:1px solid var(--line);border-radius:var(--r-lg);padding:24px 24px 20px;min-width:0}
+.panel-title{font-family:var(--serif);font-size:1.12rem;font-weight:700;margin-bottom:16px}
+.vbars{display:flex;flex-direction:column;gap:14px}
+.vrow{display:flex;flex-direction:column;gap:5px}
+.vrow-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.vname{display:inline-flex;align-items:center;gap:7px;font-size:.9rem;font-weight:500}
+.vval{font-family:var(--data);font-size:.86rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vval small{color:var(--faint);font-weight:400;font-size:.76rem}
+.vbar{height:10px;border-radius:5px;background:rgba(163,192,228,.10);overflow:hidden}
+.vbar i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--brass);transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.vholders{font-size:.78rem;color:var(--faint);line-height:1.5;overflow-wrap:anywhere}
+.vholders .dim{opacity:.7}
+.members{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mcard{padding:16px 18px;border-radius:var(--r-md);border:1px solid var(--line);background:rgba(15,29,49,.6);display:flex;flex-direction:column;gap:12px;min-width:0}
+.mcard.is-me{border-color:rgba(224,180,106,.5);box-shadow:0 0 0 1px rgba(224,180,106,.22)}
+.mhead{display:flex;align-items:center;gap:12px}
+.mhead-txt{flex:1;min-width:0}
+.mhead-txt h4{font-size:1rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.mhead-txt p{font-size:.76rem;color:var(--faint)}
+.badge-me{font-size:.7rem;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--brass);color:#1d1305;flex:none}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}
+.mchip{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;padding:4px 10px 4px 8px;border-radius:999px;background:rgba(163,192,228,.08);border:1px solid var(--line);white-space:nowrap}
+.mchip-empty{font-size:.8rem;color:var(--faint)}
+.mnote{font-size:.86rem;color:var(--muted);line-height:1.7;padding-left:12px;border-left:2px solid rgba(224,180,106,.4);overflow-wrap:anywhere}
+
+.foot{margin-top:70px;padding-block:26px 36px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--faint);line-height:1.8}
+
+/* check-in sheet */
+.overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgba(4,9,18,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow-y:auto}
+.sheet{position:relative;width:min(640px,100%);margin:auto;background:linear-gradient(180deg,#12243d 0%,#0d1a2e 100%);border:1px solid var(--line-2);border-radius:24px;padding:30px 30px 24px;box-shadow:0 40px 100px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05);display:flex;flex-direction:column;gap:19px}
+.sheet-close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(163,192,228,.06);color:var(--muted);font-size:1.25rem;line-height:1;display:grid;place-items:center}
+.sheet-close:hover{color:var(--fg);background:rgba(163,192,228,.14)}
+.sheet-head{padding-right:34px}
+.sheet-head h2{font-family:var(--serif);font-weight:900;font-size:clamp(1.5rem,3.6vw,1.95rem);margin-top:8px;line-height:1.25;text-wrap:balance}
+.sheet-sub{color:var(--muted);font-size:.88rem;margin-top:8px;line-height:1.7}
+.field{display:flex;flex-direction:column;gap:8px;border:0;padding:0;margin:0;min-width:0}
+.field-label{font-size:.86rem;font-weight:500;display:flex;align-items:baseline;gap:8px;padding:0}
+.field-label span{font-weight:400;font-size:.76rem;color:var(--faint)}
+input[type=text],textarea{width:100%;background:rgba(8,17,32,.65);border:1px solid var(--line-2);border-radius:12px;padding:12px 14px;font-size:.95rem;color:var(--fg);transition:border-color .2s}
+input[type=text]::placeholder,textarea::placeholder{color:var(--faint)}
+input[type=text]:focus,textarea:focus{border-color:var(--brass);outline:none}
+textarea{resize:vertical;min-height:64px;line-height:1.6}
+.visa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.visa-opt{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(8,17,32,.45);text-align:left;transition:border-color .2s,background .2s;min-width:0}
+.visa-opt:hover{border-color:var(--line-2)}
+.vo-flag{font-size:1.2rem;line-height:1;flex:none}
+.vo-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.vo-text b{font-size:.88rem;font-weight:500;white-space:nowrap}
+.vo-text small{font-size:.68rem;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vo-check{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line-2);flex:none;display:grid;place-items:center;font-size:11px;color:transparent;transition:background .2s,border-color .2s}
+.visa-opt[aria-pressed="true"]{border-color:var(--brass);background:var(--brass-soft)}
+.visa-opt[aria-pressed="true"] .vo-check{background:var(--brass);border-color:var(--brass);color:#1d1305}
+.visa-opt[aria-pressed="true"] .vo-check::after{content:"✓";font-weight:700}
+.sheet-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.link-btn.switch{font-size:.8rem;color:var(--muted);text-decoration:underline;margin-left:auto}
+.form-msg{font-size:.82rem;color:var(--brass-hi);min-height:1.25em;line-height:1.6}
+
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:linear-gradient(180deg,#e6ba72,#c8933f);color:#1d1305;font-weight:600;font-size:.9rem;padding:11px 20px;border-radius:999px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);transition:opacity .3s,transform .3s;z-index:120;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;gap:30px;padding-block:42px 30px}
+  .progress-card{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:14px 20px}
+  .progress-card .eyebrow{flex-basis:100%}
+  .ring-wrap{width:112px;height:112px;flex:none}
+  .progress-card .avs{justify-content:flex-start}
+  .progress-note{text-align:left;flex:1;min-width:140px}
+  .stats-grid{grid-template-columns:1fr}
+}
+@media (max-width:720px){
+  .top-progress{display:none}
+  .ticket{grid-template-columns:1fr}
+  .ticket-main{padding:24px 20px 22px}
+  .ticket-stub{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 14px;border-left:0;border-top:1px dashed rgba(224,180,106,.38);padding:16px}
+  .ticket-stub strong{font-size:2.2rem}
+  .stub-label{display:none}
+  .stamp{margin-top:0;transform:rotate(-4deg)}
+  .dcards{grid-template-columns:1fr}
+  .insight-strip{grid-template-columns:1fr;gap:8px}
+  .insight{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .insight-s{margin-left:auto}
+  .map-head{padding:18px 18px 10px}
+}
+@media (max-width:680px){
+  .map-stage{min-width:600px}
+  .map-hint{display:block}
+}
+@media (max-width:560px){
+  .brand{font-size:.92rem}
+  .sheet{padding:24px 18px 20px;border-radius:20px}
+  .visa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panel{padding:20px 16px 16px}
+  .drow{grid-template-columns:24px minmax(0,1fr) auto;gap:10px;padding:11px 12px}
+  .drow-dots{display:none}
+  .hero h1{margin-top:12px}
+  .lede{font-size:.96rem}
+  .drow-main small{max-width:52vw}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  html{scroll-behavior:auto}
+}
+</style>
+
+<header class="topbar">
+  <a class="brand" href="#top">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4"/><path d="M16 5.2 19.6 16 16 26.8 12.4 16Z" fill="currentColor"/><path d="M16 5.2 19.6 16h-7.2Z" fill="#081120" fill-opacity=".4"/><circle cx="16" cy="16" r="2" fill="#081120"/></svg>
+    <span class="brand-name">同行签证星图</span>
+  </a>
+  <div class="topbar-right">
+    <span class="top-progress"><b id="topCount">0</b> / <span id="topTotal">6</span> 已登记</span>
+    <button class="btn btn-primary btn-sm" id="openCheckin" type="button">登记我的签证</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="eyebrow">Private Group · Visa Atlas</p>
+      <h1>把各自的签证，<br>拼成一张共同的地图。</h1>
+      <p class="lede">每个人勾选自己手上的签证，这里就会点亮你们能一起去的地方，算出还差谁的一张签证，也记下谁手里握着哪张牌。</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" id="heroCheckin" type="button">登记我的签证</button>
+        <a class="btn btn-ghost" href="#picks">先看目的地</a>
+      </div>
+    </div>
+    <aside class="progress-card" aria-label="登记进度">
+      <p class="eyebrow">Boarding · 登记进度</p>
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 132 132" aria-hidden="true">
+          <circle class="ring-track" cx="66" cy="66" r="56"/>
+          <circle class="ring-fill" id="ringFill" cx="66" cy="66" r="56"/>
+        </svg>
+        <div class="ring-center"><strong id="ringPct">0%</strong><span id="ringFrac">0 / 6 人</span></div>
+      </div>
+      <div class="avs" id="heroAvatars"></div>
+      <p class="progress-note" id="progressNote"></p>
+      <label class="total-edit" for="totalInput">本群共 <input id="totalInput" type="number" min="1" max="99" inputmode="numeric" value="6"> 人</label>
+    </aside>
+  </section>
+
+  <section class="atlas wrap" aria-label="世界地图">
+    <div class="sample-bar" id="sampleBar" hidden>
+      <span class="sample-tag">示例预览</span>
+      <span>还没有人正式登记，先用 4 位示例成员演示一下效果。</span>
+      <button class="link-btn" id="sampleCta" type="button">我来第一个登记</button>
+    </div>
+    <div class="map-panel">
+      <div class="map-head">
+        <div>
+          <p class="eyebrow">World View</p>
+          <h2 class="map-title" id="mapTitle">19 个候选目的地，按你们手里的签证点亮</h2>
+        </div>
+        <ul class="legend" aria-label="图例">
+          <li><i class="lg lg-all"></i>全员通行</li>
+          <li><i class="lg lg-some"></i>部分可去</li>
+          <li><i class="lg lg-none"></i>暂不可去</li>
+        </ul>
+      </div>
+      <div class="map-scroll">
+        <div class="map-stage" id="mapStage">
+          <svg class="world" viewBox="0 0 1000 437.4" role="img" aria-label="世界地图，标注了目的地以及它们对当前成员的签证可达情况">
+            <g class="grid"><path d="M146 437l-5 -7l-5 -6l-4 -6l-4 -6l-4 -7l-4 -6l-4 -6l-3 -7l-4 -6l-3 -7l-3 -6l-3 -7l-2 -6l-2 -7l-3 -6l-2 -7l-2 -7l-1 -6l-2 -7l-1 -6l-1 -7l-1 -6l-1 -7l-1 -6l0 -6l-1 -7l0 -6l0 -7l0 -6l0 -7l1 -6l0 -7l1 -6l1 -7l1 -6l1 -7l1 -6l2 -7l1 -6l2 -7l2 -6l3 -7l2 -6l2 -7l3 -6l3 -7l3 -7l4 -6l3 -6l4 -7l4 -6l4 -7l4 -6l4 -6l5 -6l5 -6l5 -6l5 -6l5 -6l6 -6l5 -6l6 -5l6 -6l6 -5l6 -6l6 -5l7 -5l7 -4l8 -5"/><path d="M217 437l-4 -7l-4 -6l-3 -6l-4 -6l-3 -7l-3 -6l-3 -6l-3 -7l-3 -6l-2 -7l-2 -6l-3 -7l-2 -6l-2 -7l-1 -6l-2 -7l-1 -7l-2 -6l-1 -7l-1 -6l-1 -7l-1 -6l0 -7l-1 -6l0 -6l-1 -7l0 -6l0 -7l0 -6l0 -7l1 -6l0 -7l1 -6l0 -7l1 -6l1 -7l1 -6l1 -7l2 -6l1 -7l2 -6l1 -7l2 -6l2 -7l3 -6l2 -7l2 -7l3 -6l3 -6l3 -7l3 -6l3 -7l4 -6l3 -6l4 -6l4 -6l4 -6l4 -6l4 -6l4 -6l5 -6l4 -5l5 -6l5 -5l5 -6l5 -5l5 -5l6 -4l6 -5"/><path d="M288 437l-3 -7l-3 -6l-3 -6l-2 -6l-3 -7l-2 -6l-2 -6l-2 -7l-2 -6l-2 -7l-2 -6l-2 -7l-1 -6l-2 -7l-1 -6l-1 -7l-1 -7l-1 -6l-1 -7l-1 -6l-1 -7l0 -6l-1 -7l0 -6l-1 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l1 -7l0 -6l1 -7l0 -6l1 -7l1 -6l1 -7l1 -6l1 -7l1 -6l1 -7l2 -6l1 -7l2 -6l2 -7l2 -7l2 -6l2 -6l2 -7l2 -6l3 -7l2 -6l3 -6l3 -6l3 -6l3 -6l3 -6l3 -6l3 -6l3 -6l4 -5l3 -6l4 -5l3 -6l4 -5l4 -5l5 -4l4 -5"/><path d="M358 437l-2 -7l-1 -6l-2 -6l-2 -6l-2 -7l-1 -6l-2 -6l-1 -7l-1 -6l-2 -7l-1 -6l-1 -7l-1 -6l-1 -7l-1 -6l0 -7l-1 -7l-1 -6l0 -7l-1 -6l0 -7l-1 -6l0 -7l-1 -6l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l1 -6l0 -7l1 -6l0 -7l1 -6l0 -7l1 -6l1 -7l0 -6l1 -7l1 -6l1 -7l1 -6l1 -7l2 -7l1 -6l1 -6l2 -7l1 -6l2 -7l2 -6l2 -6l1 -6l2 -6l2 -6l2 -6l3 -6l2 -6l2 -6l2 -5l3 -6l2 -5l2 -6l3 -5l3 -5l2 -4l3 -5"/><path d="M429 437l-1 -7l-1 -6l-1 -6l0 -6l-1 -7l-1 -6l-1 -6l0 -7l-1 -6l-1 -7l0 -6l-1 -7l0 -6l-1 -7l0 -6l-1 -7l0 -7l0 -6l-1 -7l0 -6l0 -7l0 -6l-1 -7l0 -6l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l1 -7l0 -6l0 -7l0 -6l1 -7l0 -6l0 -7l1 -6l0 -7l1 -6l0 -7l1 -6l0 -7l1 -7l1 -6l0 -6l1 -7l1 -6l1 -7l0 -6l1 -6l1 -6l1 -6l1 -6l1 -6l1 -6l1 -6l1 -6l2 -5l1 -6l1 -5l1 -6l1 -5l2 -5l1 -4l2 -5"/><path d="M500 437l0 -7l0 -6l0 -6l0 -6l0 -7l0 -6l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -7l0 -6l0 -6l0 -7l0 -6l0 -7l0 -6l0 -6l0 -6l0 -6l0 -6l0 -6l0 -6l0 -6l0 -6l0 -5l0 -6l0 -5l0 -6l0 -5l0 -5l0 -4l0 -5"/><path d="M571 437l1 -7l1 -6l1 -6l0 -6l1 -7l1 -6l1 -6l0 -7l1 -6l1 -7l0 -6l1 -7l0 -6l1 -7l0 -6l1 -7l0 -7l0 -6l1 -7l0 -6l0 -7l0 -6l1 -7l0 -6l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l-1 -7l0 -6l0 -7l0 -6l-1 -7l0 -6l0 -7l-1 -6l0 -7l-1 -6l0 -7l-1 -6l0 -7l-1 -7l-1 -6l0 -6l-1 -7l-1 -6l-1 -7l0 -6l-1 -6l-1 -6l-1 -6l-1 -6l-1 -6l-1 -6l-1 -6l-1 -6l-2 -5l-1 -6l-1 -5l-1 -6l-1 -5l-2 -5l-1 -4l-2 -5"/><path d="M642 437l2 -7l1 -6l2 -6l2 -6l2 -7l1 -6l2 -6l1 -7l1 -6l2 -7l1 -6l1 -7l1 -6l1 -7l1 -6l0 -7l1 -7l1 -6l0 -7l1 -6l0 -7l1 -6l0 -7l1 -6l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l0 -7l-1 -6l0 -7l-1 -6l0 -7l-1 -6l0 -7l-1 -6l-1 -7l0 -6l-1 -7l-1 -6l-1 -7l-1 -6l-1 -7l-2 -7l-1 -6l-1 -6l-2 -7l-1 -6l-2 -7l-2 -6l-2 -6l-1 -6l-2 -6l-2 -6l-2 -6l-3 -6l-2 -6l-2 -6l-2 -5l-3 -6l-2 -5l-2 -6l-3 -5l-3 -5l-2 -4l-3 -5"/><path d="M712 437l3 -7l3 -6l3 -6l2 -6l3 -7l2 -6l2 -6l2 -7l2 -6l2 -7l2 -6l2 -7l1 -6l2 -7l1 -6l1 -7l1 -7l1 -6l1 -7l1 -6l1 -7l0 -6l1 -7l0 -6l1 -6l0 -7l0 -6l0 -7l0 -6l0 -7l0 -6l-1 -7l0 -6l-1 -7l0 -6l-1 -7l-1 -6l-1 -7l-1 -6l-1 -7l-1 -6l-1 -7l-2 -6l-1 -7l-2 -6l-2 -7l-2 -7l-2 -6l-2 -6l-2 -7l-2 -6l-3 -7l-2 -6l-3 -6l-3 -6l-3 -6l-3 -6l-3 -6l-3 -6l-3 -6l-3 -6l-4 -5l-3 -6l-4 -5l-3 -6l-4 -5l-4 -5l-5 -4l-4 -5"/><path d="M783 437l4 -7l4 -6l3 -6l4 -6l3 -7l3 -6l3 -6l3 -7l3 -6l2 -7l2 -6l3 -7l2 -6l2 -7l1 -6l2 -7l1 -7l2 -6l1 -7l1 -6l1 -7l1 -6l0 -7l1 -6l0 -6l1 -7l0 -6l0 -7l0 -6l0 -7l-1 -6l0 -7l-1 -6l0 -7l-1 -6l-1 -7l-1 -6l-1 -7l-2 -6l-1 -7l-2 -6l-1 -7l-2 -6l-2 -7l-3 -6l-2 -7l-2 -7l-3 -6l-3 -6l-3 -7l-3 -6l-3 -7l-4 -6l-3 -6l-4 -6l-4 -6l-4 -6l-4 -6l-4 -6l-4 -6l-5 -6l-4 -5l-5 -6l-5 -5l-5 -6l-5 -5l-5 -5l-6 -4l-6 -5"/><path d="M854 437l5 -7l5 -6l4 -6l4 -6l4 -7l4 -6l4 -6l3 -7l4 -6l3 -7l3 -6l3 -7l2 -6l2 -7l3 -6l2 -7l2 -7l1 -6l2 -7l1 -6l1 -7l1 -6l1 -7l1 -6l0 -6l1 -7l0 -6l0 -7l0 -6l0 -7l-1 -6l0 -7l-1 -6l-1 -7l-1 -6l-1 -7l-1 -6l-2 -7l-1 -6l-2 -7l-2 -6l-3 -7l-2 -6l-2 -7l-3 -6l-3 -7l-3 -7l-4 -6l-3 -6l-4 -7l-4 -6l-4 -7l-4 -6l-4 -6l-5 -6l-5 -6l-5 -6l-5 -6l-5 -6l-6 -6l-5 -6l-6 -5l-6 -6l-6 -5l-6 -6l-6 -5l-7 -5l-7 -4l-8 -5"/><path d="M38 386l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0"/><path d="M8 321l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0"/><path d="M-1 256l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0l9 0l8 0l9 0l8 0l8 0"/><path d="M8 191l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0l8 0l9 0l8 0l8 0"/><path d="M38 126l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0l8 0l7 0l8 0l8 0"/><path d="M90 64l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0l7 0l7 0l7 0l7 0l7 0l6 0l7 0l7 0"/><path d="M161 10l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0l6 0l5 0l6 0"/></g>
+            <g class="land" id="landLayer"><path data-c="242" d="M992 313l0 -1l1 1l-1 2l-2 0l-1 0l0 -1l2 -2l1 1zM2 308l1 0l0 2l-1 0l994 1l-2 0l0 -1l1 -1l1 0l2 -1l-996 0z"/><path data-c="834" d="M595 259l0 1l11 6l0 2l4 3l-2 4l0 2l2 1l0 1l-1 2l1 1l-1 2l1 2l1 3l1 1l-2 1l-3 2l-2 0l-1 1l-2 0l-4 -1l-2 0l0 -4l-1 -2l-1 0l-3 -1l-1 -1l-2 -1l-1 0l-1 -1l-2 -4l-1 -2l-1 -2l1 -1l-1 -3l1 -1l1 -1l1 -1l1 -1l0 -1l-1 -1l0 -1l1 -1l0 -1l-1 -2l1 -1l3 0l6 0z"/><path data-c="732" d="M477 166l0 1l-1 5l-8 0l-1 8l-2 0l-1 2l1 5l-11 0l-1 1l0 -1l7 -1l0 -1l1 -1l1 -5l4 -3l1 -4l1 -1l1 -2l2 -1l1 1l2 0l1 -1l1 0l0 -2l1 0z"/><path data-c="124" d="M197 97l-1 0l-3 -3l0 -1l-4 -2l0 -2l2 -2l-3 -1l2 -3l-2 -2l1 -2l3 -1l1 -2l-3 -2l0 -4l1 -2l-2 -1l0 -1l0 -2l-3 1l-4 2l0 -2l-1 -1l-1 -1l-3 0l15 -17l10 -10l3 1l2 1l2 0l3 -1l4 -1l2 0l5 -1l4 0l0 1l2 -1l2 -1l1 0l2 3l4 -2l-1 2l3 -1l1 0l2 0l3 1l4 1l2 0l3 0l1 2l-4 1l4 1l6 -1l2 0l1 1l3 -1l-1 -1l2 -1l3 0l2 -1l1 1l1 2l3 -1l3 2l3 -1l3 0l1 -1l2 -1l3 1l-2 3l3 -3l2 0l3 -2l-2 -2l-1 -1l2 -3l4 -2l2 0l2 2l0 3l-2 1l3 1l-2 2l5 -2l1 2l-2 2l1 2l4 -2l3 -3l2 -3l2 1l3 0l2 1l0 2l-3 1l1 2l-1 1l-5 2l-4 1l-1 -1l-2 1l-3 2l-2 2l-3 2l-4 0l-2 1l-1 2l-3 0l-4 3l-5 3l-2 2l-2 4l3 0l0 3l0 2l3 0l4 1l2 1l1 2l2 0l2 2l4 0l3 0l-2 3l0 3l0 3l2 3l3 -1l2 -3l1 -5l-1 -1l4 -2l4 -2l2 -2l1 -2l-1 -3l-2 -2l4 -3l1 -3l1 -4l2 -1l3 1l3 0l2 -1l2 1l2 2l0 1l4 0l-1 3l-1 4l2 0l1 2l4 -2l3 -3l2 -1l1 2l2 4l1 4l-2 2l3 1l2 2l3 1l1 1l1 2l1 1l1 1l-1 3l-2 2l-2 1l-4 1l-4 2l-4 1l-5 -1l-4 0l-3 0l-2 3l-4 1l-5 4l-4 3l3 0l5 -5l6 -2l4 -1l1 2l-3 2l0 4l0 2l3 2l5 -1l3 -3l0 2l1 1l-4 2l-6 2l-3 1l-3 3l-2 -1l1 -2l5 -3l-4 0l-3 0l-1 -1l1 -5l-1 -1l-2 1l0 -1l-3 3l-1 2l-2 1l-1 1l-1 0l0 1l-5 0l-4 0l-1 1l-4 2l-1 1l-2 0l-3 0l-1 1l0 1l0 1l-4 1l-3 1l-3 2l-1 0l-1 -1l0 -1l1 -1l2 -2l1 -1l1 -3l0 -3l-2 -2l1 0l-1 -1l-1 0l0 -1l-1 0l0 -1l-2 -1l-1 -1l-2 -1l-2 -2l-3 1l-3 0l-2 0l-2 -1l-3 -1l-1 0l-1 0l1 -2l-1 0l-1 1l-5 0l-8 0l-9 0l-7 0l-8 0l-7 0l-7 0l-3 0l-7 0l-7 0zM311 56l2 -1l3 0l0 1l-3 1l-2 0l0 -1zM336 28l-1 -2l1 -1l1 0l4 0l3 2l0 1l-3 -1l-2 0l-2 1l-1 0zM319 57l1 0l1 0l-1 2l-1 0l0 -1l0 -1zM312 22l-2 1l-3 0l-1 -1l2 -1l3 -1l1 1l0 1zM317 16l-1 0l-4 -1l4 0l1 0l0 1zM314 13l1 0l-1 1l-3 1l-1 -1l0 -1l1 -1l2 0l1 1zM322 23l-3 0l-5 -1l1 -1l0 -1l-1 -1l-4 -1l-1 -1l1 -1l4 1l2 0l4 0l1 1l-1 1l1 1l1 0l3 0l3 1l3 -1l4 0l3 0l2 1l0 1l-2 1l-3 0l-3 0l-6 0l-4 0zM284 14l3 0l-2 1l-4 1l-2 -1l2 -1l3 0zM287 12l2 1l-3 0l-3 0l3 -1l1 0zM365 90l-2 2l-3 3l2 -1l2 0l-1 1l2 1l1 -1l2 1l-1 3l2 -1l0 2l0 2l-2 3l-1 0l-1 -1l1 -2l-1 -1l-3 3l-2 0l2 -2l-2 0l-3 0l-4 0l-1 -1l2 -1l-1 -1l3 -2l4 -5l2 -2l2 -1l1 0l0 1zM315 49l2 1l2 1l0 1l2 0l1 1l-3 1l-3 -1l0 -1l-4 1l-3 2l0 -2l-4 0l3 -1l2 -2l2 -3l1 0l0 1l1 0l1 1zM338 29l2 -1l4 1l2 1l0 2l4 -1l1 2l5 1l1 1l1 2l-5 2l4 1l4 1l2 3l3 0l-2 2l-5 3l-2 -1l-2 -3l-3 0l-1 2l1 2l3 1l0 1l1 3l-2 2l-3 -1l-4 -2l2 2l2 2l0 1l-6 -1l-4 -2l-2 -1l1 -1l-3 -2l-2 -1l-1 1l-6 0l-2 -1l3 -2l4 0l5 0l-1 -1l2 -2l4 -2l0 -2l0 -1l-3 -1l-4 -1l2 -1l-1 -1l-2 0l-1 -1l-2 0l-4 1l-7 -1l-4 -1l-3 0l-1 -1l3 -1l-3 0l1 -3l3 -2l3 -1l6 -1l-3 2l0 1l4 -2l6 -1l1 3l-1 2l5 -1zM309 24l4 0l3 1l-5 2l-2 1l-4 2l-2 0l0 -3l1 -1l2 -1l3 -1zM256 19l6 -2l5 -1l3 0l3 -1l-2 2l-2 1l-2 0l-5 1l-4 1l-2 -1zM183 82l2 -1l-3 4l0 2l-1 0l0 -1l0 -2l-1 -1l1 -1l1 -1l1 1zM298 11l4 1l4 0l1 2l-1 1l-3 -1l-2 0l-4 -1l2 0l-1 -1l0 -1zM194 99l-1 0l-3 -1l-1 -1l-1 -1l0 -1l-2 -1l0 -2l1 0l2 0l1 1l2 0l0 1l1 2l1 1l0 2zM255 23l2 1l5 0l1 1l2 1l-4 1l-6 1l-5 2l-1 1l-6 2l0 -1l-4 -2l2 -1l3 -2l4 -2l-1 -1l8 -1zM286 20l2 -1l2 0l-1 2l-2 1l-8 0l-6 1l-3 0l1 0l5 -2l-9 1l-3 -1l5 -2l3 -1l5 1l2 1l3 1l0 -3l2 -1l2 1l0 1l0 1zM282 27l1 1l0 3l-1 1l2 2l3 1l-1 1l-4 0l1 2l-1 1l-4 -1l-3 -1l-3 1l-4 0l-6 1l-4 0l0 -1l-3 -1l-2 0l0 -2l1 0l4 -1l3 1l3 -1l-4 0l-4 0l-3 0l-1 -1l6 -1l-3 0l-3 -1l3 -2l3 -1l7 -2l1 1l-2 1l6 -1l1 2l4 -2l1 1l-1 3l2 -1l1 -3l2 -1l2 1zM294 28l-1 -2l3 -1l2 0l4 0l0 1l-3 1l2 1l-2 3l-4 1l-2 -1l0 -1l-4 -2l1 0l4 0zM283 26l3 -1l1 1l-3 2l-2 -2l1 0zM306 18l0 1l-1 1l-2 2l-4 0l-1 0l1 -2l-3 0l1 -2l2 1l4 -1l3 0zM320 8l2 0l2 -1l-1 0l5 0l1 1l3 1l2 0l0 1l2 1l-3 1l-5 2l-4 0l-4 0l-1 -1l1 -1l2 -1l-3 0l-2 -1l0 -1l3 -1zM331 6l3 -1l2 0l4 0l4 -1l2 0l2 1l2 -1l3 -1l3 0l6 0l1 0l5 0l4 0l4 0l5 0l3 0l3 1l0 1l-6 0l-4 1l-3 0l5 0l-6 2l-3 0l-5 2l-4 1l-2 0l-6 0l2 1l-1 0l1 1l-3 1l-3 1l-2 1l-3 0l0 1l3 0l-7 2l-4 -1l-6 1l-3 -1l-4 0l1 -1l4 -1l0 -1l2 -1l4 2l-1 -2l-3 -1l2 0l4 -1l1 -1l-1 -1l0 -1l5 0l1 0l4 0l-4 -1l-7 1l-2 -1l-1 -1l-1 -1zM338 42l-2 1l-3 0l1 -1l1 -2l2 0l2 1l-1 1zM296 37l1 1l-2 1l-3 -1l-2 0l-2 -1l3 -1l2 -1l2 1l1 0l0 1zM342 94l1 0l2 1l3 1l0 1l-2 0l-3 -1l-1 -2zM340 103l1 2l1 0l3 0l-2 2l-1 0l-3 -2l0 -1l1 -1z"/><path data-c="840" d="M197 97l7 0l7 0l3 0l7 0l7 0l8 0l7 0l9 0l8 0l5 0l1 -1l1 0l-1 2l1 0l1 0l3 1l2 1l2 0l3 0l3 -1l2 2l2 1l1 1l2 1l0 1l1 0l0 1l1 0l1 1l-1 0l2 2l0 3l-1 3l-1 1l-2 2l-1 1l0 1l1 1l1 0l3 -2l3 -1l4 -1l0 -1l0 -1l1 -1l3 0l2 0l1 -1l4 -2l1 -1l4 0l5 0l0 -1l1 0l1 -1l2 -1l1 -2l3 -3l0 1l2 -1l1 1l-1 5l1 1l0 2l-3 1l-3 1l-3 1l-2 2l-1 1l0 1l0 2l1 0l0 -1l1 1l0 1l-2 0l-1 0l-3 1l-1 0l-1 0l-3 1l4 -1l1 1l-4 1l-2 0l1 0l-1 0l0 1l-1 2l-2 2l-1 -1l-1 0l1 1l0 1l0 1l-1 1l-2 3l-1 0l2 -2l-1 -2l0 -2l-1 1l0 2l-1 0l1 1l0 3l0 1l0 3l-2 3l-3 1l-3 2l-1 0l-2 1l0 1l-4 2l-1 2l-2 2l-1 2l0 2l0 3l1 3l0 1l0 4l0 2l0 1l-1 2l-1 1l-2 -1l0 -1l-1 -1l-1 -3l0 -2l0 -2l0 -2l0 -2l-1 -2l-1 -1l-3 2l-1 0l-1 -2l-1 -1l-3 1l-3 -1l-2 1l-1 0l0 1l0 1l0 1l-1 0l-1 0l-2 0l-2 -1l-2 0l-2 -1l-2 0l-2 1l-3 3l-3 1l-2 2l-1 1l-1 2l0 2l1 1l-2 0l-1 -1l-2 -1l-1 -1l0 -2l-1 -2l0 -2l-1 -2l-2 -2l-2 0l-2 3l-2 -1l-1 -1l-1 -2l0 -2l-1 -1l-1 -1l-1 -1l-5 0l0 1l-2 0l-5 0l-6 -2l-3 -2l-3 0l-3 0l0 -1l-1 -2l-2 -1l1 -1l-2 0l-1 -1l-2 0l0 -2l-1 -4l-1 -4l1 -1l-1 -1l-1 -3l1 -2l-1 -2l2 -3l1 -2l0 -3l3 -3l2 -3l1 -3l2 -4l1 -3l0 -1l0 -1l3 1l0 3l1 -1l1 -2l1 -3zM73 191l1 1l0 1l-1 1l-1 0l-1 1l0 -1l0 -1l0 -1l1 -1l0 -1l1 1zM119 62l2 1l-1 1l-2 0l-1 0l0 -1l2 -1zM143 70l2 0l0 1l-3 1l-4 1l1 -2l3 -1l1 0zM202 36l-10 10l-15 17l3 0l1 1l1 1l0 2l4 -2l3 -1l0 2l0 1l2 1l-1 2l0 4l3 2l-1 2l-3 1l0 -1l-2 -1l2 -3l-2 -2l1 -3l-2 0l-4 0l-2 -1l-2 -3l-2 -1l-3 -1l-3 1l-3 -2l-2 -1l-3 1l-1 2l-2 0l-3 0l-3 1l-3 1l1 -2l4 -3l3 0l0 -1l-4 1l-4 2l-5 3l0 1l-4 2l-3 1l-3 1l-2 2l-5 1l-2 2l-4 1l-1 0l-3 0l-4 2l-2 1l-5 0l4 -2l3 0l4 -2l3 0l2 -2l5 -2l1 0l3 -1l2 -2l3 -2l-4 1l0 -1l-2 1l0 -1l-2 1l1 -2l-4 2l-1 0l1 -2l2 -1l-1 -1l-3 0l-1 -1l-1 -1l2 -2l-1 -1l3 -2l4 -1l2 -2l2 0l1 1l3 -2l2 0l2 0l1 -2l-1 0l3 -1l-1 0l-3 0l-2 1l-1 -1l-3 1l-3 -1l1 -1l-1 -2l4 -1l6 -1l2 0l-2 1l5 0l0 -2l-1 -1l0 -1l-1 -1l-2 -1l3 -2l4 0l4 -1l2 -1l4 -2l2 0l6 -1l1 0l5 -2l3 1l0 1l1 0l4 0l-1 1l2 0l3 0l3 1l4 0l1 0l4 0l2 1l2 0zM118 53l1 0l1 0l1 1l2 0l-3 1l-1 -1l-2 0l-1 0l2 -1z"/><path data-c="398" d="M715 97l-1 2l-2 0l1 3l0 2l-6 -1l0 5l-1 1l-4 1l4 6l-2 1l1 1l-2 0l-1 -1l-4 -1l-4 0l-1 1l-4 -2l-1 1l0 2l-5 -1l-1 0l-1 2l-1 0l-3 3l0 2l-1 0l-1 -2l-4 0l-1 -2l-1 0l-1 -4l-3 -2l-5 0l-2 1l-4 -3l-2 -1l-4 -3l-1 0l-6 2l3 12l-2 0l-2 -3l-2 0l-3 0l0 1l-1 -1l1 -1l-1 -1l-3 -1l-2 -3l-2 -1l0 -1l3 0l-1 -2l2 0l3 0l-1 -3l-1 -2l-2 0l-2 -1l-3 2l-2 0l-1 0l-1 -2l-2 -2l-1 0l-3 -2l1 -2l-1 -1l1 -3l3 1l0 -2l4 -3l4 0l6 2l3 1l2 -1l4 0l4 1l0 -1l4 1l0 -2l-5 -2l2 -2l2 -1l-3 -2l1 -1l9 -1l1 -1l5 -1l2 -2l4 1l2 3l2 0l4 1l0 1l3 0l4 -3l0 1l4 3l8 7l1 -1l4 2l3 -1l2 0l2 2l2 1l1 1l3 0l2 2z"/><path data-c="860" d="M644 122l-3 -12l6 -2l1 0l4 3l2 1l4 3l2 -1l5 0l3 2l1 4l1 0l1 2l4 0l1 2l1 0l0 -2l3 -3l1 0l1 0l-1 2l2 1l1 0l4 1l-3 3l-2 -1l-1 0l0 -1l0 -1l-3 1l-1 2l-1 2l-2 -1l0 2l2 1l1 2l-1 3l-2 0l-1 0l-1 -2l-3 -2l-3 -1l-2 -2l-4 -2l-2 -3l-1 -1l-3 0l-1 -1l-1 -2l-3 -2l-2 2l-2 1l1 2l-3 0z"/><path data-c="598" d="M895 264l5 3l5 2l1 1l2 2l0 2l5 2l0 1l-2 1l0 2l2 2l2 4l2 -1l-1 2l2 0l-1 1l3 1l0 1l-2 1l-1 -1l-2 -1l-3 0l-2 -2l-1 -2l-1 -3l-4 -1l-2 1l-2 1l0 2l-2 1l-2 0l-3 0l1 -11l1 -11zM927 268l1 1l0 2l0 1l-1 -2l0 -2l-2 -1l-1 -1l-2 -1l1 -1l1 1l1 1l1 1l1 1zM923 275l-2 1l-1 1l-2 0l-2 -1l-1 -1l0 -1l2 0l2 0l1 -2l0 2l2 0l1 -1l1 -2l0 -1l2 0l0 2l-1 2l-1 0l-1 1zM933 273l1 1l1 2l1 1l0 1l-1 0l-1 -1l-1 -2l-1 -2l1 -1l0 1z"/><path data-c="360" d="M895 264l-1 11l-1 11l-2 -3l-3 -1l0 1l-4 0l2 -2l1 -1l0 -4l-1 -2l-6 -3l-2 0l-4 -3l-1 1l-1 0l0 -1l0 -1l-3 -2l4 -1l2 0l-1 -1l-4 0l-1 -2l-2 0l-2 -2l4 -1l2 -1l4 2l1 1l0 5l3 2l3 -3l3 -2l2 0l3 1l2 1l3 0zM849 285l0 1l0 1l-2 2l-3 1l0 -1l0 -1l2 -2l3 -1zM875 278l0 -2l0 -1l1 -1l1 1l0 1l-2 2zM830 243l-2 3l2 3l0 1l3 3l-3 1l-1 2l0 3l-3 2l0 3l-1 5l0 -1l-4 1l-1 -2l-2 0l-1 -1l-3 1l-1 -1l-2 0l-2 0l-1 -5l-1 -1l-2 -2l0 -3l0 -3l2 -2l1 2l1 2l2 -1l2 0l2 -2l1 0l3 1l2 -1l1 -4l1 -1l1 -4l3 0l3 1zM862 265l3 1l1 3l-2 -2l-3 0l-1 0l-2 0l1 -2l3 0zM855 268l-2 0l0 -2l2 0l1 1l-1 1zM858 249l0 2l2 0l0 1l0 3l-1 0l-1 2l1 2l-1 -2l-1 -4l0 -3l1 -1zM844 253l3 0l3 -2l1 0l-3 4l-2 0l-2 0l-5 0l-2 0l-1 3l3 3l1 -2l5 -1l0 2l-1 -1l-1 2l-3 1l3 4l-1 2l3 3l-1 2l-1 1l-1 -1l1 -2l-2 1l-1 -1l0 -1l-2 -2l1 -3l-2 1l0 3l0 5l-2 0l-1 -1l1 -2l-1 -4l-1 0l-1 -2l2 -2l0 -3l2 -4l0 -2l2 -2l3 1l3 0zM835 289l-3 -2l2 -1l2 1l1 1l-1 1l-1 0zM839 284l2 -1l2 -1l0 2l-5 1l-3 0l0 -2l2 0l2 1zM830 283l2 0l0 1l-3 1l-2 0l-1 0l1 -2l1 0l1 -1l1 1zM803 277l1 1l5 0l1 -1l5 2l1 2l4 0l3 2l-3 1l-3 -1l-3 0l-3 0l-2 -1l-3 -1l-2 0l-2 0l-5 -1l0 -1l-3 -1l3 -3l3 0l2 2l1 0zM792 260l1 2l1 2l2 0l1 2l-1 4l0 5l-3 0l-2 -3l-4 -2l-1 -2l-2 -3l-1 -2l-3 -5l-2 -3l-1 -2l-1 -3l-2 -2l-2 -3l-2 -1l-3 -4l-1 -2l2 0l5 1l2 3l2 2l2 2l3 3l3 0l2 3l2 2l2 2l-1 2l1 1l1 1z"/><path data-c="032" d="M334 426l2 2l2 2l3 2l4 1l0 1l-3 0l-1 -1l-2 0l-2 0l-3 -7zM346 354l-1 3l0 3l1 3l-1 1l0 2l0 2l4 3l0 2l2 1l0 2l-1 4l-4 2l-5 1l-3 -1l1 2l0 3l1 1l-1 1l-3 1l-3 -1l0 1l1 3l2 1l1 -1l1 1l-2 1l-2 2l1 4l0 1l-3 0l-1 2l0 2l3 3l2 0l0 3l-2 2l-1 4l-1 1l-1 1l2 4l2 1l-1 0l-2 0l-6 -1l-2 -2l-1 -2l-1 0l-2 -1l-1 -3l2 -1l0 -2l-1 -2l0 -3l0 -4l-1 -2l1 0l0 -2l-2 0l1 -2l-2 -1l-1 -4l-1 -4l0 -4l0 -2l1 -2l-2 -3l0 -3l1 -2l0 -3l0 -3l0 -3l-1 0l-2 -6l1 -3l-1 -3l0 -3l2 -4l1 -2l-1 -1l1 -1l-1 -5l3 -2l0 -3l0 -1l2 -3l3 1l2 2l1 -3l3 1l1 0l5 6l2 0l4 3l3 1l1 1l-2 5l2 1l3 1l3 -1l2 -2l0 -3l1 -1l2 2l0 3l-2 1l-2 2l-2 3l-3 4z"/><path data-c="152" d="M334 426l3 7l2 0l2 0l-1 1l-1 1l-2 0l-1 0l-2 -1l-3 0l-3 -2l-3 -2l-5 -3l2 1l4 2l4 1l1 -2l0 -2l1 -1l2 0zM308 313l2 2l0 3l2 1l-1 3l2 4l2 4l2 0l0 1l0 3l-3 2l1 5l-1 1l1 1l-1 2l-2 4l0 3l1 3l-1 3l2 6l1 0l0 3l0 3l0 3l-1 2l0 3l2 3l-1 2l0 2l0 4l1 4l1 4l2 1l-1 2l2 0l0 2l-1 0l1 2l0 4l0 3l1 2l0 2l-2 1l1 3l2 1l1 0l1 2l2 2l6 1l2 0l-2 0l-1 1l-2 1l1 3l-1 0l-3 -1l-4 -2l-3 -2l-2 -2l0 -2l-2 -2l-2 -5l0 -3l2 -3l-4 -1l1 -2l0 -6l3 1l-1 -6l-2 -1l1 4l-2 0l-1 -5l0 -6l0 -2l-1 -3l-1 -4l1 0l0 -5l1 -6l0 -5l-2 -4l1 -3l-1 -4l1 -4l-1 -6l0 -7l0 -7l-1 -6l-1 -4l1 -1l1 -2z"/><path data-c="180" d="M582 271l1 3l-1 1l1 2l1 2l2 4l-1 0l-4 0l-1 1l-1 2l1 1l-1 4l0 3l1 1l2 1l0 3l-2 0l-1 -2l-1 -1l-2 -1l0 -1l-2 1l-2 -1l-1 -1l-2 -1l-1 1l0 -1l-1 -1l-2 0l-1 1l-2 0l0 -4l-1 -1l0 -2l0 -2l0 -1l0 -2l-4 0l1 -1l-2 0l-2 0l0 2l-1 1l-1 -1l-1 1l-2 0l-1 -1l-1 -2l-1 -1l0 -3l-9 0l-1 0l-2 1l0 -1l1 -1l0 -1l0 -1l1 0l1 0l1 -1l2 0l0 1l1 0l1 -2l2 -1l1 -1l0 -3l1 -3l1 -2l2 -2l0 -1l0 -1l1 -1l0 -2l0 -3l1 -2l0 -1l1 -2l0 -3l1 -1l1 -1l3 1l2 1l2 0l2 1l1 -2l1 0l3 -1l1 0l1 0l1 -1l1 0l2 0l2 0l1 0l1 3l2 0l2 0l1 -1l1 2l2 2l0 3l1 1l-1 1l-1 1l-1 2l0 1l0 3l-1 1l0 2l-1 1l0 2l-1 2l1 2l0 4z"/><path data-c="706" d="M616 262l-1 -3l0 -12l2 -4l1 -1l2 0l2 -2l4 0l7 -10l2 -3l1 -2l0 -1l0 -4l0 -1l1 0l1 0l2 -1l1 -1l1 0l0 1l0 2l0 2l0 1l-1 3l-1 4l-2 4l-2 5l-2 3l-4 5l-2 2l-5 4l-2 2l-3 4l-1 2l-1 1z"/><path data-c="404" d="M610 271l-4 -3l0 -2l-11 -6l0 -1l0 -3l1 -2l1 -2l1 -2l-1 -4l-1 -1l-1 -3l2 -2l2 -2l1 1l0 2l1 1l2 0l4 2l1 0l1 1l2 0l1 -1l2 -2l1 1l2 0l-2 4l0 12l1 3l-2 1l0 1l-1 0l-1 3l-1 1l0 2l-1 1z"/><path data-c="729" d="M569 229l-3 -1l-1 -1l0 -1l1 -1l0 -2l-2 -2l0 -1l0 -1l-1 -1l0 -2l-1 -1l-1 0l0 -1l1 -1l0 -2l0 -1l1 -2l1 -3l2 0l0 -12l0 -2l3 0l-1 -6l11 0l11 0l11 0l1 3l-1 0l1 4l1 4l1 0l2 2l-1 2l-2 0l-1 1l0 2l-1 5l0 1l0 3l-1 3l-2 2l-1 2l0 2l-2 1l0 3l0 3l0 -3l-1 0l0 -1l0 -1l-2 -2l0 -2l0 -2l-1 -1l0 1l-2 0l1 1l0 2l-1 2l-2 2l-1 1l-2 -2l-1 0l-1 1l-1 1l0 1l-3 0l0 -1l-2 0l-1 0l-1 0l-2 -2l0 -1l-2 1l-1 1l-1 3l0 1l-1 0l2 1z"/><path data-c="148" d="M566 193l0 12l-2 0l-1 3l-1 2l0 1l0 2l-1 1l0 1l1 0l1 1l0 2l1 1l0 1l-2 1l-1 1l-2 3l-3 2l-3 0l-1 0l1 1l-2 1l-1 1l-3 2l-1 -1l-1 0l0 1l-2 0l0 -1l-1 -2l0 -1l-1 -1l-2 -2l1 -1l1 0l1 0l1 0l-1 -3l0 -2l-1 -3l-1 -2l1 -1l-2 0l0 -2l-1 -2l1 -4l3 -3l0 -4l1 -7l1 -1l-2 -1l0 -1l-1 -1l0 -5l2 -2l11 6l12 7z"/><path data-c="332" d="M303 192l0 2l0 1l-1 1l0 1l0 1l-2 -1l-1 0l-2 0l-1 1l-1 -1l0 -1l3 0l2 0l1 -1l-1 -1l0 -1l-2 -1l1 -1l2 1l2 0z"/><path data-c="214" d="M302 198l0 -1l0 -1l1 -1l0 -1l0 -2l2 0l2 0l1 0l0 1l2 0l-1 1l2 0l1 2l-1 1l-2 -1l-1 0l-1 0l0 1l-1 0l-1 -1l-1 1l-1 2l-1 -1z"/><path data-c="643" d="M675 7l4 0l5 1l6 2l2 2l-4 1l-6 -1l-4 -1l-3 -2l-3 0l3 -2zM697 11l6 2l0 1l-10 1l1 -4l1 0l2 0zM775 19l6 0l8 1l1 2l-7 0l-3 1l-6 -2l-1 -2l2 0zM796 21l6 1l-1 1l-3 -1l-5 -1l-1 0l4 0zM785 26l1 -1l3 0l4 1l1 1l-4 0l-4 -1l-1 0zM584 8l4 0l3 0l0 1l1 -1l2 0l3 0l-1 0l-2 1l-2 0l-2 1l-2 -1l0 -1l-4 0zM554 81l-4 0l-3 -1l0 -1l3 -1l3 1l1 0l0 1l0 1zM609 25l4 -2l-1 -1l3 -2l6 -1l6 -1l3 -1l4 0l2 1l-1 1l-6 1l-6 1l-5 3l-2 2l-2 3l2 2l4 2l-1 0l-7 0l-1 -1l-4 -1l-1 -1l2 -1l0 -1l3 -3l-2 0zM843 83l3 3l2 3l3 3l6 5l-4 -1l1 5l5 3l1 2l-3 -2l0 3l-2 -3l-2 -3l-2 -3l-1 -3l-3 -4l-4 -3l-2 -4l1 -2l-2 -1l1 0l2 2zM834 119l0 -1l-1 -1l1 0l-1 -4l-2 -3l1 -1l3 0l0 -3l-1 -3l1 -1l-1 -3l-3 1l-2 1l-3 0l-3 -3l-4 -2l-5 -1l-3 -3l-2 -2l-2 -1l-3 -4l-3 -1l-4 -1l-3 0l-3 1l-1 2l2 0l1 2l-1 1l0 3l0 2l-2 2l-4 -2l-2 1l-2 -1l-2 -1l-2 3l-3 0l-2 1l-3 -1l-3 0l-2 -1l-3 -2l-3 0l-3 0l-2 1l-4 -2l-1 -2l-4 -1l-2 0l-3 -1l-1 3l1 2l-1 2l-4 -1l-2 0l-3 -1l-2 0l-3 -1l-3 1l-3 3l-3 0l-1 1l-2 -2l-3 0l-1 -1l-2 -1l-2 -2l-2 0l-3 1l-4 -2l-1 1l-8 -7l-4 -3l0 -1l-4 3l-3 0l0 -1l-4 -1l-2 0l-2 -3l-4 -1l-2 2l-5 1l-1 1l-9 1l-1 1l3 2l-2 1l-2 2l5 2l0 2l-4 -1l0 1l-4 -1l-4 0l-2 1l-3 -1l-6 -2l-4 0l-4 3l0 2l-3 -1l-1 3l1 1l-1 2l3 2l1 0l2 2l1 2l1 0l-1 2l-2 1l-2 3l3 3l0 2l3 4l-1 1l0 1l-1 0l-2 -2l-1 0l-2 -1l-1 -1l-2 -1l-2 1l0 -1l-4 -1l-4 -1l-2 0l-4 -3l-3 -1l-3 -2l2 0l2 -3l-2 -1l4 -2l-1 0l-2 0l0 -1l1 -1l3 0l0 -1l-1 -2l1 -2l0 -1l-4 -1l-2 0l-1 -1l-2 0l-4 -1l-1 -2l-2 0l0 -1l-1 -2l-3 0l-1 0l0 1l-1 0l-1 -2l-1 -1l1 -1l2 0l1 0l-1 -1l-2 -1l-1 -1l-2 -2l1 -1l-1 -1l-2 -1l-2 1l0 -1l-3 -1l-1 -2l0 -1l-1 -1l1 -1l-2 -3l2 -1l-1 -1l3 -2l-3 -1l4 -4l2 -1l1 -2l-4 -2l1 -2l-3 -2l1 -2l-3 -3l2 -3l-4 -1l0 -2l1 -1l4 -1l2 -1l4 2l6 1l9 3l2 1l0 2l-2 1l-3 1l-10 -2l-2 0l4 3l1 1l0 3l3 1l2 0l0 -1l-1 -1l1 -1l6 1l1 0l-2 -2l5 -3l2 0l2 1l1 -2l-3 -2l1 -1l-2 -2l6 1l2 1l-3 1l1 1l2 1l3 0l0 -2l4 -1l6 -3l2 0l-1 2l2 0l2 -1l4 0l2 -1l3 2l2 -2l-3 -2l1 0l6 0l4 1l9 3l1 -1l-3 -2l-1 0l-2 0l0 -2l-2 -2l-1 -1l3 -2l0 -2l1 -1l6 1l1 1l-1 2l2 1l2 2l1 4l4 2l0 1l-3 4l3 1l0 -1l2 -1l0 -1l1 -2l-2 -1l0 -2l-2 0l-1 -2l0 -3l-4 -2l3 -2l-2 -1l1 -1l2 2l1 3l2 0l-2 -2l3 -1l4 0l5 1l-3 -2l-2 -3l3 0l5 0l4 0l-2 -2l1 -1l2 0l3 -2l5 0l0 -1l5 0l2 1l3 -2l4 0l0 -1l1 -1l3 -1l4 1l-2 1l5 0l2 1l1 0l6 0l5 1l3 1l1 1l-2 1l-4 1l-1 1l3 0l4 1l1 0l3 1l3 -1l7 1l2 1l8 0l-1 -2l4 1l4 0l4 1l3 2l0 1l4 2l5 1l-1 -3l5 1l2 0l5 0l1 0l4 0l-4 -2l1 -2l21 2l3 2l8 2l8 -1l4 1l4 1l2 2l3 1l2 -1l4 0l5 1l3 -1l7 3l1 -1l-3 -2l-1 -1l8 1l4 -1l8 2l-762 1l3 2l2 3l-2 2l2 -2l5 1l2 2l-4 2l-4 0l-3 3l-1 0l-2 0l-1 -1l-2 -1l1 -1l-2 0l-3 0l0 -1l2 -1l-3 1l-1 1l-3 1l794 0l-2 1l-3 0l4 2l4 2l2 1l1 1l1 1l-5 -1l-4 2l-2 1l-1 2l-2 2l1 1l-5 -2l-4 2l-2 -1l-1 1l-4 0l2 2l-1 3l2 1l3 1l4 4l-3 0l2 3l2 1l-3 2l2 3l-3 1l2 3l-2 3l-2 -2l-5 -5l-6 -7l-3 -4l1 -2l-2 -1l3 -1l1 -3l1 -3l2 -3l-2 -4l-3 0l1 3l-2 3l-6 -4l-5 1l-1 5l4 2l-5 1l-3 0l-2 -2l-4 0l-1 1l-8 0l-7 0l-2 6l-4 7l4 1l2 2l3 0l1 -1l2 0l6 3l2 3l0 3l3 4l2 5l-1 5l0 2l-1 3l-1 4l-1 2l-2 2l-2 0l-2 -2l-3 3l0 1zM126 31l2 0l2 1l-1 0l-3 1l-3 0l751 0l-1 -1l-747 -1zM584 107l0 -1l2 1l1 0l1 0l0 1l1 1l3 -1l0 2l-3 0l-3 2l-2 -1l1 -1l-3 -1l0 -1l2 -1z"/><path data-c="044" d="M286 169l2 0l1 0l0 1l-3 0l0 -1zM290 168l2 2l-1 2l-1 0l1 -2l-1 -1l0 -1zM288 174l1 3l0 2l-1 0l0 -2l-1 -1l1 -2z"/><path data-c="238" d="M352 424l2 -2l2 1l1 -2l3 2l-1 1l-3 1l-1 -1l-2 1l-1 -1z"/><path data-c="578" d="M529 10l3 0l3 0l6 2l-4 1l-1 2l-2 0l0 2l-3 0l-4 -1l2 -1l-3 -1l-4 -2l-2 -2l5 0l1 0l3 0zM566 36l-4 1l-1 1l0 -2l-3 -1l-3 1l0 2l-2 1l-3 -1l-2 0l-3 -1l-1 1l-1 0l0 2l-5 -1l0 2l-2 0l-1 2l-2 3l-3 4l1 1l-1 1l-2 0l-1 2l0 4l2 2l-1 3l-2 2l0 2l-2 -2l-5 4l-3 0l-3 -1l-1 -3l-1 -7l2 -2l6 -3l4 -2l4 -4l5 -6l3 -2l6 -3l4 -2l3 1l3 -3l4 0l4 0l7 2l-3 1l3 1zM552 10l-3 1l-5 0l-6 0l0 -1l-3 0l-2 -1l5 -1l3 1l2 -1l5 1l4 1zM548 15l-4 1l-4 -1l2 0l-2 -1l4 -1l1 1l3 1z"/><path data-c="304" d="M415 4l7 -1l6 0l3 -1l6 0l14 0l11 2l-4 1l-7 0l-10 0l1 0l7 0l5 1l4 -1l1 1l-2 1l5 -1l9 -1l5 1l1 1l-8 1l-1 1l-6 0l4 0l-2 2l-2 2l0 2l2 2l-3 0l-4 1l4 1l0 2l-2 0l2 3l-5 0l2 1l0 1l-3 0l-3 0l2 2l0 1l-4 -1l-1 1l3 1l2 1l0 2l-3 1l-2 -1l-2 -2l0 2l-2 2l5 0l3 0l-6 2l-6 2l-7 1l-2 0l-3 1l-3 3l-5 2l-2 0l-3 1l-3 1l-3 2l0 2l-2 1l-4 3l0 2l-1 2l-2 3l-4 0l-2 -2l-5 0l-2 -2l0 -2l-3 -4l-1 -2l1 -2l-2 -3l1 -2l-1 -1l4 -3l3 -1l1 -2l2 -2l-3 1l-1 1l-2 0l-3 -1l1 -2l1 -1l2 0l4 1l-3 -2l-1 -1l-2 0l-2 0l3 -3l0 -1l-1 -2l-1 -2l-2 -1l0 -1l-5 -2l-4 0l-5 0l-5 0l-2 -1l-2 -1l5 -1l4 0l-7 -1l-4 -1l1 -1l8 -1l8 -1l1 -1l-5 -1l3 0l7 -2l3 0l0 -1l5 -1l6 0l6 0l1 1l6 -2l4 1l2 0l4 1l-4 -1l1 -1z"/><path data-c="260" d="M671 414l1 1l2 0l0 1l-1 1l-4 0l0 -1l1 -2l1 0z"/><path data-c="626" d="M849 285l0 -1l3 -1l1 0l1 0l1 0l-1 1l-3 2l-2 1l0 -1l0 -1z"/><path data-c="710" d="M544 349l1 -2l1 1l1 2l1 0l2 0l1 0l3 -1l0 -12l1 0l1 3l0 2l1 1l1 0l2 -2l1 -1l1 -1l1 -1l1 1l2 0l2 1l2 -1l0 -1l1 -2l1 0l1 -1l1 -2l3 -3l4 -2l1 0l1 0l1 0l1 0l1 5l1 2l-1 4l0 1l-1 -1l-1 1l0 1l-1 1l0 1l2 2l1 -1l1 -1l2 0l-1 2l-1 3l0 2l-2 1l-1 1l-1 1l-1 2l-2 2l-3 4l-2 2l-2 1l-3 1l-1 1l-1 0l-1 0l-2 1l-3 -1l-1 0l-1 0l-3 1l-2 1l-2 1l-1 0l-1 -1l-1 0l-1 -1l-1 -1l0 -2l0 -2l1 -1l0 -2l-2 -3l-1 -3l-2 -4zM578 350l-1 -1l-1 1l-2 1l-2 2l2 3l1 -1l1 -1l1 0l1 -1l1 -2l-1 -1z"/><path data-c="426" d="M578 350l1 1l-1 2l-1 1l-1 0l-1 1l-1 1l-2 -3l2 -2l2 -1l1 -1l1 1z"/><path data-c="484" d="M189 150l3 0l3 0l3 2l6 2l5 0l2 0l0 -1l5 0l1 1l1 1l1 1l0 2l1 2l1 1l2 1l2 -3l2 0l2 2l1 2l0 2l1 2l0 2l1 1l2 1l1 1l2 0l-2 3l-1 2l-1 5l-1 1l1 2l0 2l0 2l2 3l0 1l1 2l3 1l1 1l2 -1l2 0l2 -1l2 0l2 -2l1 -1l1 -3l0 -1l2 -1l3 -1l3 0l2 0l0 1l0 1l-2 2l-1 2l0 1l0 1l-1 3l-1 -1l-1 0l-1 2l-1 0l-2 0l-3 0l0 2l-2 0l1 1l1 1l0 1l1 0l0 1l-4 0l-1 3l-1 1l0 1l-2 -4l-2 -1l-2 0l-2 0l-2 1l-1 0l-2 -1l-2 0l-3 -2l-2 0l-2 -2l-3 -1l0 -1l-2 0l-2 -1l-1 -2l-3 -2l-1 -2l0 -1l1 -1l0 -1l1 -1l-1 -2l0 -1l-1 -2l-1 -3l-3 -3l-1 -2l-2 -1l0 -1l1 -2l-1 -1l-1 -1l0 -2l-2 -1l-1 -1l-1 -2l0 -1l0 -3l-1 -2l1 -1l-2 -2l-1 1l-1 -1l-1 1l0 2l0 2l0 1l2 3l0 1l0 1l1 0l0 2l0 1l1 1l1 1l0 3l1 2l0 1l0 2l1 0l1 2l0 1l0 1l-1 1l-1 0l0 -2l-1 -2l-2 -1l-1 -1l1 -3l0 -1l-1 -1l-2 -2l0 1l-1 -1l-1 -1l-1 -2l1 0l1 -1l1 -2l-2 -2l-1 -1l0 -2l-1 -2l0 -3l0 -3z"/><path data-c="858" d="M346 354l1 0l3 2l1 0l3 2l3 2l2 2l-1 2l1 2l-1 2l-3 2l-2 -1l-1 0l-3 -1l-2 0l-2 -2l0 -2l1 -1l-1 -3l0 -3l1 -3z"/><path data-c="076" d="M359 366l-1 -2l1 -2l-2 -2l-3 -2l-3 -2l-1 0l-3 -2l-1 0l3 -4l2 -3l2 -2l2 -1l0 -3l-2 -2l-1 1l0 -2l0 -2l0 -2l-1 -1l-1 1l-1 0l0 -1l-1 -3l-1 -1l-2 -1l-1 0l-3 0l0 -5l-1 -1l1 -1l0 -2l0 -1l0 -3l0 -2l-2 -1l0 -1l0 -2l-5 0l-2 -4l1 0l0 -1l-1 -1l0 -2l-2 -1l-1 0l-2 -1l-1 -1l-2 -1l-3 -1l-3 -2l0 -3l0 -1l0 -2l-4 0l-1 1l-3 2l0 1l-2 0l-2 0l-1 0l-1 0l-1 -5l-2 2l-2 0l-1 -2l-2 0l0 -2l-1 -2l-2 -3l1 0l0 -2l2 0l-1 -2l1 -1l0 -2l3 -2l3 -1l2 0l2 -9l0 -1l-1 -2l-1 -1l0 -3l2 0l0 -1l-1 0l0 -2l5 0l1 -2l1 1l0 2l1 0l1 2l2 0l1 -1l2 -1l1 -1l1 -1l2 -1l-1 -1l-2 0l0 -2l0 -2l-1 -1l2 0l2 1l1 -1l2 0l3 -2l1 -1l0 -1l2 0l0 1l0 1l1 1l0 1l0 1l-1 3l1 2l0 1l2 2l1 0l0 -1l1 0l2 0l0 -1l2 0l1 0l1 0l0 -1l0 -1l1 0l2 0l1 1l2 0l0 -1l1 1l2 0l1 -1l1 -2l1 -3l1 -1l1 2l2 6l1 0l0 3l-2 2l1 1l5 1l0 3l2 -2l4 1l4 2l2 2l-1 2l3 -1l6 1l4 0l4 3l4 4l2 1l2 0l1 1l1 4l1 2l-1 5l-1 2l-4 5l-2 4l-2 2l-1 3l0 6l0 5l0 2l-1 1l0 5l-3 4l0 3l-2 2l-1 2l-3 0l-4 1l-2 1l-3 1l-3 3l-2 3l0 3l1 1l0 4l-1 1l-1 2l-2 6l-2 2l-2 2l-1 3l-1 2z"/><path data-c="068" d="M306 292l2 0l2 0l0 -1l3 -2l1 -1l4 0l0 2l0 1l0 3l3 2l3 1l2 1l1 1l2 1l1 0l2 1l0 2l1 1l0 1l-1 0l2 4l5 0l0 2l0 1l2 1l0 2l0 3l0 1l0 2l-1 1l0 -1l-3 -2l-2 0l-5 1l-1 3l0 1l0 4l-1 0l-3 -1l-1 3l-2 -2l-3 -1l-2 3l-2 0l-2 -4l-2 -4l1 -3l-2 -1l0 -3l-2 -2l1 -3l-1 -3l0 -1l0 -1l1 -2l0 -3l0 -2l0 -1l-3 -5z"/><path data-c="604" d="M304 270l-2 0l-3 1l-3 2l0 2l-1 1l1 2l-2 0l0 2l-1 0l2 3l1 2l0 2l2 0l1 2l2 0l2 -2l1 5l1 0l1 0l3 5l0 1l0 2l0 3l-1 2l0 1l0 1l1 3l-1 3l-1 2l-1 1l-3 -2l0 -2l-6 -3l-5 -3l-3 -2l-1 -3l0 -1l-2 -4l-4 -6l-3 -7l-1 -1l-1 -3l-2 -2l-2 -1l1 -2l-2 -3l1 -2l2 -2l1 1l-1 1l0 1l1 0l1 0l1 2l2 -1l0 -2l2 -3l3 -1l3 -4l1 -2l0 -2l1 -1l2 2l0 1l2 1l1 4l3 0l1 -1l1 1l2 -1l2 2l-2 3l1 0l1 2z"/><path data-c="170" d="M313 252l-1 0l0 -2l-1 -1l-1 2l-5 0l0 2l1 0l0 1l-2 0l0 3l1 1l1 2l0 1l-2 9l-1 -2l-1 0l2 -3l-2 -2l-2 1l-1 -1l-1 1l-3 0l-1 -4l-2 -1l0 -1l-2 -2l-1 1l-1 -1l-2 -1l-3 0l0 -2l-1 0l-3 -1l0 -1l1 -1l0 -1l0 -1l2 -1l1 -2l1 -1l-1 -1l1 -2l-1 -3l1 -1l-1 -3l-1 -1l1 -2l1 0l0 -1l0 -2l2 0l2 -2l1 -1l0 -1l1 -2l1 -2l2 0l0 -1l3 1l2 -2l1 -1l2 -1l1 1l0 1l-2 0l-1 2l-1 1l-1 1l-1 3l0 1l1 1l0 1l1 1l0 1l0 1l0 1l1 1l4 0l1 1l2 2l1 0l2 0l2 0l1 0l-1 2l0 1l-1 2l1 3l1 1l-2 2l1 1l1 1l1 3z"/><path data-c="591" d="M284 228l0 2l0 1l-1 0l-1 2l0 -1l-1 -2l1 -1l-1 0l0 -1l-2 -1l-1 0l-1 1l-1 1l-1 1l2 2l-1 0l-1 1l-1 0l0 -2l-1 0l-1 0l0 -1l-1 0l-1 -1l-1 0l0 1l-1 -1l1 0l0 -1l0 -1l0 -2l1 0l1 1l0 1l1 0l1 1l1 -1l1 0l2 -1l1 -1l2 0l1 1l1 0l1 1l1 1z"/><path data-c="188" d="M270 225l-1 0l0 2l0 1l0 1l-1 0l-1 0l-1 -1l1 -1l-1 -1l-1 -1l-1 0l0 -1l-1 -1l0 1l0 1l-1 -1l-1 0l0 -1l0 -1l0 -1l0 -1l1 0l2 1l0 -1l1 0l1 1l1 0l1 1l1 2l1 1z"/><path data-c="558" d="M267 221l-1 0l-1 -1l-1 0l0 1l-2 -1l-1 0l-1 -1l-1 -1l0 -1l-1 -1l-2 -2l1 0l1 0l1 -1l0 -2l1 0l1 0l1 0l1 -1l1 0l0 -1l1 -1l0 1l1 0l1 -1l1 0l1 -1l1 0l-1 1l0 2l0 1l-1 1l0 2l0 2l-1 0l0 2l0 1l0 1l0 1z"/><path data-c="340" d="M270 207l-1 0l-1 1l-1 0l-1 1l-1 0l0 -1l-1 1l0 1l-1 0l-1 1l-1 0l-1 0l-1 0l0 2l-1 1l-1 0l0 -1l-1 0l1 -2l-1 0l-2 0l0 -1l-1 0l-1 -1l1 -1l0 -1l1 -1l2 -1l1 0l1 0l1 0l2 0l1 0l0 -1l1 0l1 1l0 -1l1 0l1 1l1 0l1 1l1 1l1 0z"/><path data-c="222" d="M252 209l1 1l1 0l0 1l2 0l1 0l-1 2l-2 0l-1 0l-1 -1l-1 0l-1 0l0 -1l1 -1l1 0l0 -1z"/><path data-c="320" d="M244 209l0 -1l1 -1l1 -3l4 0l0 -1l-1 0l0 -1l-1 -1l-1 -1l2 0l0 -2l3 0l2 0l0 3l-1 4l1 0l1 0l1 0l-2 1l-1 1l0 1l-1 1l0 1l-1 0l-1 1l0 1l-1 -1l-2 0l-1 -1l-2 -1z"/><path data-c="084" d="M254 198l1 0l1 -2l1 0l0 1l-1 2l1 0l-1 1l0 1l0 1l-1 1l-1 2l-1 0l1 -4l0 -3z"/><path data-c="862" d="M330 239l0 1l-1 1l-3 2l-2 0l-1 1l-2 -1l-2 0l1 1l0 2l0 2l2 0l1 1l-2 1l-1 1l-1 1l-2 1l-1 1l-2 0l-1 -2l-1 -3l-1 -1l-1 -1l2 -2l-1 -1l-1 -3l1 -2l0 -1l1 -2l-1 0l-2 0l-2 0l-1 0l-2 -2l-1 -1l-4 0l-1 -1l0 -1l0 -1l0 -1l-1 -1l0 -1l-1 -1l0 -1l1 -3l1 -1l1 -1l1 -2l2 0l-1 1l-1 0l1 2l-1 1l-1 2l1 3l1 -1l1 -2l-1 -1l0 -2l4 -2l-1 -1l1 -1l1 2l2 0l2 2l0 1l3 0l3 0l1 1l2 0l2 -1l3 -1l4 0l-3 1l1 2l2 0l2 2l1 2l1 0l1 1l-2 2l0 1l1 1l-1 1l-2 0l0 2l-1 1l2 2z"/><path data-c="328" d="M342 250l-1 0l-2 0l0 1l-2 0l-1 0l0 1l-1 0l-2 -2l0 -1l-1 -2l1 -3l0 -1l0 -1l-1 -1l0 -1l0 -1l-2 0l-2 -2l1 -1l0 -2l2 0l1 -1l-1 -1l0 -1l2 -2l2 1l2 2l0 2l1 0l1 2l1 1l0 3l-2 0l0 1l0 2l1 2l1 0l0 2l2 3z"/><path data-c="740" d="M347 249l-1 -1l-2 0l-1 0l0 1l0 1l-1 0l-2 -3l0 -2l-1 0l-1 -2l0 -2l0 -1l2 0l0 -3l4 0l2 0l3 0l-1 3l0 2l1 2l-1 2l0 1l-1 2z"/><path data-c="250" d="M355 243l-1 3l-1 2l-1 1l-2 0l-1 -1l0 1l-2 0l1 -2l0 -1l1 -2l-1 -2l0 -2l1 -3l1 1l2 1l3 2l0 2zM515 96l1 1l4 0l-1 2l0 3l-1 0l-1 0l0 1l-2 1l0 2l1 -1l1 2l0 1l1 1l-1 1l1 2l1 1l0 1l-2 2l-5 -1l-4 1l0 2l-3 0l-3 -1l-1 1l-5 -2l-1 -1l1 -2l1 -6l-3 -4l-1 -1l-4 -1l0 -3l3 0l4 0l-1 -3l3 1l5 -2l1 -3l2 -1l0 2l2 0l1 1l2 1l1 0l2 2l1 0zM522 118l2 -2l0 3l0 3l-1 -1l-1 -2l0 -1z"/><path data-c="218" d="M289 257l0 2l-1 2l-3 4l-3 1l-2 3l0 2l-2 1l-1 -2l-1 0l-1 0l0 -1l1 -1l-1 -1l2 -2l-1 -2l-1 2l-2 -2l1 -1l-1 -3l1 0l1 -2l1 -2l0 -1l1 -1l2 -1l3 1l1 0l0 2l3 0l2 1l1 1z"/><path data-c="630" d="M317 196l2 0l0 1l-1 1l-2 0l-1 0l0 -2l2 0z"/><path data-c="388" d="M286 196l2 0l1 1l1 1l-2 0l-1 1l-2 -1l-1 -1l0 -1l2 0z"/><path data-c="192" d="M275 181l3 0l2 0l2 1l1 1l3 0l1 1l2 2l1 1l1 0l2 1l-1 1l2 0l2 1l0 1l-2 0l-2 1l-2 -1l-4 1l2 -2l-1 -1l-1 0l-1 -1l-1 -2l-1 0l-3 -1l-4 -1l-1 -1l1 0l-2 -1l-2 2l-2 0l0 1l-1 0l-2 0l2 -1l1 -1l1 -1l2 -1l2 0z"/><path data-c="716" d="M585 328l-1 0l-1 0l-1 0l-1 0l-2 -2l-2 0l-1 -2l0 -1l-1 -1l-3 -3l-1 -2l0 -1l-1 -2l3 0l1 0l1 0l1 -2l3 -3l1 0l0 -1l2 -1l2 -1l0 2l2 0l2 0l0 1l1 0l2 1l0 4l-1 3l0 2l0 1l0 2l-1 0l-1 3l-3 3z"/><path data-c="072" d="M581 328l-4 2l-3 3l-1 2l-1 1l-1 0l-1 2l0 1l-2 1l-2 -1l-2 0l-1 -1l-1 1l-1 1l-1 1l-2 2l-1 0l-1 -1l0 -2l-1 -3l-1 0l0 -10l3 0l1 -12l2 0l4 -1l1 1l2 -1l1 0l1 -1l1 1l1 2l0 1l1 2l3 3l1 1l0 1l1 2l2 0l2 2z"/><path data-c="516" d="M554 337l0 12l-3 1l-1 0l-2 0l-1 0l-1 -2l-1 -1l-1 2l-2 -3l-1 -2l0 -3l-1 -2l-1 -5l0 -4l0 -2l-1 -1l-1 -3l-2 -4l0 -2l-2 -3l-1 -3l2 0l1 -1l2 0l2 2l0 -1l11 0l2 2l7 0l5 -1l2 -1l2 0l1 1l-1 1l-1 0l-2 1l-1 -1l-4 1l-2 0l-1 12l-3 0l0 10z"/><path data-c="686" d="M454 212l-2 -3l-1 -1l1 0l2 -3l0 -1l1 -1l2 0l1 -1l2 0l1 1l2 1l1 2l2 3l0 2l1 2l1 0l0 2l0 1l-2 0l-1 0l-2 -1l-1 0l-5 0l-1 0l-1 0l-1 1l-1 -3l3 0l1 0l1 -1l1 1l1 0l2 -1l-1 -1l-1 1l-1 0l-1 -1l-1 0l0 1l-3 0z"/><path data-c="466" d="M468 216l0 -1l0 -2l-1 0l-1 -2l0 -2l1 -1l1 -2l1 0l1 1l2 -1l1 1l1 -1l11 0l0 -2l0 -1l-1 -14l-2 -14l5 0l9 7l9 7l1 2l1 1l2 0l0 2l3 0l0 7l-2 3l0 2l-2 0l-4 0l-1 2l-2 0l-2 0l0 -1l-2 1l-3 1l0 1l-2 1l-1 1l-1 1l-1 -1l-1 1l0 2l-3 3l1 1l-1 2l0 1l-1 1l-1 0l0 -1l-1 0l-1 0l0 1l-2 0l-1 0l-1 -1l0 -1l-1 0l0 -1l1 -1l-1 -1l-1 -1l0 -1l-1 0l-1 1l-1 0l0 1l-1 -1l-1 0l-1 -1l0 1l-1 0l0 -1z"/><path data-c="478" d="M453 188l1 -1l11 0l-1 -5l1 -2l2 0l1 -8l8 0l1 -5l10 8l-5 0l2 14l1 14l0 1l0 2l-11 0l-1 1l-1 -1l-2 1l-1 -1l-1 0l-1 2l-1 1l-2 -3l-1 -2l-2 -1l-1 -1l-2 0l-1 1l-2 0l-1 1l0 -2l1 -2l0 -3l0 -3l0 -2l0 -1l0 -2l-2 -1z"/><path data-c="204" d="M508 236l-3 0l0 -2l0 -8l-1 0l0 -2l-1 -1l-1 -1l1 -2l1 -1l1 -1l1 -1l1 -1l1 0l2 2l0 1l1 2l-1 2l-1 2l-1 1l0 2l0 3l0 5z"/><path data-c="562" d="M541 182l0 5l1 1l0 1l2 1l-1 1l-1 7l0 4l-3 3l-1 4l1 2l0 2l2 0l-1 1l0 1l-1 1l-2 -4l-1 0l-2 2l-2 -1l-1 0l-1 0l-2 0l-2 1l-1 0l-3 -1l-2 1l-1 0l-1 -2l-3 -1l-3 0l-1 1l0 2l-1 1l0 3l-2 -2l-1 0l-1 1l0 -2l-3 -1l0 -1l-2 -2l0 -2l0 -1l2 0l1 -2l4 0l2 0l0 -2l2 -3l0 -7l4 -2l7 -6l10 -6l4 1l2 2l2 -1z"/><path data-c="566" d="M508 236l0 -5l0 -3l0 -2l1 -1l1 -2l1 -2l-1 -2l0 -1l0 -3l1 -1l0 -2l1 -1l3 0l3 1l1 2l1 0l2 -1l3 1l1 0l2 -1l2 0l1 0l1 0l2 1l2 -2l1 0l2 4l2 1l-1 0l0 2l-2 2l-1 2l0 2l-1 1l0 2l-2 1l0 2l-1 1l0 1l-2 2l-2 -2l-1 0l-1 2l-1 0l-2 3l0 3l-3 1l-1 0l-1 0l-2 0l-2 -2l-1 -2l-2 -2l-2 0l-2 0z"/><path data-c="120" d="M540 214l1 2l1 3l0 2l1 3l-1 0l-1 0l-1 0l-1 1l2 2l1 1l0 1l1 2l0 1l-2 3l0 1l-1 2l1 2l-1 1l2 1l0 2l1 1l1 1l1 2l0 1l0 1l-3 0l-2 -1l-3 0l-1 0l-1 0l-2 0l-1 0l-5 0l0 -3l-1 -2l-1 -1l-1 -1l0 -1l0 -3l2 -3l1 0l1 -2l1 0l2 2l2 -2l0 -1l1 -1l0 -2l2 -1l0 -2l1 -1l0 -2l1 -2l2 -2l0 -2l1 0l-2 -1l1 -1l0 -1z"/><path data-c="768" d="M503 220l-1 2l1 1l1 1l0 2l1 0l0 8l0 2l-2 1l-1 -1l0 -2l-1 -2l1 -3l-1 -1l0 -3l0 -2l-1 -2l0 -1l3 0z"/><path data-c="288" d="M500 220l0 1l1 2l0 2l0 3l1 1l-1 3l1 2l0 2l1 1l-4 2l-2 1l-2 1l-3 -1l0 -1l-1 -3l1 -4l1 -3l-1 -4l0 -3l0 -1l5 -1l1 1l1 -1l1 0z"/><path data-c="384" d="M478 223l1 0l2 0l0 -1l1 0l1 0l0 1l1 0l1 -1l1 1l1 1l1 1l1 -1l1 0l2 1l1 4l-1 3l-1 4l1 3l0 1l-1 0l-2 -1l-2 0l-3 1l-2 1l-3 1l-1 0l1 -3l0 -1l-1 -2l-1 0l-1 -1l1 -1l-1 -2l0 -1l1 0l0 -1l0 -1l1 -1l-1 -2l0 -2l0 -1l1 0z"/><path data-c="324" d="M462 215l1 0l2 1l1 0l2 0l0 1l1 0l0 -1l1 1l1 0l1 1l0 -1l1 0l1 -1l1 0l0 1l1 1l1 1l-1 1l0 1l1 0l0 1l1 1l-1 0l0 1l0 2l1 2l-1 1l0 1l0 1l-1 0l-1 1l-1 0l0 -2l-1 -2l-1 1l-1 0l0 -1l-1 -1l0 -1l0 -1l-1 -1l-2 0l-1 0l-1 0l0 1l0 1l-2 1l-1 -2l-1 -1l-1 0l-1 -1l0 -1l0 -1l-1 -1l1 -1l1 0l1 -1l1 0l0 -1l0 -1l0 -1z"/><path data-c="624" d="M454 216l1 -1l1 0l1 0l5 0l0 1l0 1l0 1l-1 0l-1 1l-1 0l-1 1l-2 -1l-1 0l0 -1l0 -1l-1 0l0 -1z"/><path data-c="430" d="M476 231l0 1l1 2l-1 1l1 1l1 0l1 2l0 1l-1 3l-3 -2l-3 -2l-2 -2l-2 -2l1 -1l0 -1l1 -2l1 -1l1 0l1 -1l1 2l0 2l1 0l1 -1z"/><path data-c="694" d="M463 227l2 -1l0 -1l0 -1l1 0l1 0l2 0l1 1l0 1l0 1l1 1l0 1l-1 1l-1 2l0 1l-1 1l-1 0l-2 -1l-1 -2l-1 -1l0 -3z"/><path data-c="854" d="M485 222l0 -1l1 -2l-1 -1l3 -3l0 -2l1 -1l1 1l1 -1l1 -1l2 -1l0 -1l3 -1l2 -1l0 1l2 0l0 1l0 2l2 2l0 1l3 1l0 2l-1 1l-1 1l-1 1l-3 0l-1 0l-1 1l-1 -1l-5 1l0 1l0 3l-2 -1l-1 0l-1 1l-1 -1l-1 -1l-1 -1z"/><path data-c="140" d="M577 239l-1 0l-2 0l-2 0l-1 0l-1 1l-1 0l-1 0l-3 1l-1 0l-1 2l-2 -1l-2 0l-2 -1l-3 -1l-1 1l-1 1l0 3l-2 0l-2 -1l-2 2l-1 3l0 -1l-1 -2l-1 -1l-1 -1l0 -2l-2 -1l1 -1l-1 -2l1 -2l0 -1l2 -3l2 0l0 -1l1 0l1 1l3 -2l1 -1l2 -1l-1 -1l1 0l3 0l3 -2l2 -3l1 -1l2 -1l0 1l2 2l0 2l-1 1l0 1l1 1l3 1l1 2l0 1l2 1l1 2l1 2l2 1l1 1z"/><path data-c="178" d="M552 245l-1 2l0 1l-1 2l0 3l0 2l-1 1l0 1l0 1l-2 2l-1 2l-1 3l0 3l-1 1l-2 1l-1 2l-1 0l0 -1l-2 0l-1 1l-1 0l-1 -2l-1 1l-1 1l-2 -3l2 -2l-1 -2l1 -1l2 0l0 -2l2 2l2 0l1 -1l0 -3l0 -2l-1 -2l1 -4l-1 0l-2 0l-1 -2l1 -1l3 0l2 1l3 0l0 -1l1 -3l2 -2l2 1l2 0z"/><path data-c="266" d="M532 249l1 0l2 0l1 0l1 0l-1 1l1 2l2 0l1 0l-1 4l1 2l0 2l0 3l-1 1l-2 0l-2 -2l0 2l-2 0l-1 1l1 2l-2 2l-3 -3l-2 -3l-1 -3l0 -1l0 -1l1 -3l1 -2l1 0l4 0l0 -4z"/><path data-c="226" d="M527 249l5 0l0 4l-4 0l-1 0l-1 -1l1 -3z"/><path data-c="894" d="M586 283l1 1l1 0l2 1l1 1l2 1l0 3l0 1l-1 3l1 2l-1 2l-1 3l1 0l-8 3l0 2l-2 1l-2 1l0 1l-1 0l-3 3l-1 2l-1 0l-1 0l-3 0l-1 -1l-1 -1l-2 0l-2 1l-2 -2l-1 -3l0 -10l6 0l0 -1l0 -1l0 -2l0 -2l0 -1l1 1l0 1l1 -1l2 1l1 1l2 1l2 -1l0 1l2 1l1 1l1 2l2 0l0 -3l-2 -1l-1 -1l0 -3l1 -4l-1 -1l1 -2l1 -1l4 0l1 0z"/><path data-c="454" d="M591 286l3 1l1 0l1 2l0 4l-1 3l1 4l1 0l1 1l1 2l0 5l-1 0l-1 3l-2 -2l0 -3l1 -1l0 -2l-2 0l-2 -2l-1 0l1 -3l1 -2l-1 -2l1 -3l0 -1l0 -3l-2 -1z"/><path data-c="508" d="M596 293l2 0l4 1l2 0l1 -1l2 0l3 -2l2 -1l1 1l0 3l0 3l0 5l0 2l-1 2l-1 2l-2 2l-3 2l-3 1l-3 4l-1 0l-2 3l-1 0l-1 3l1 2l1 2l0 1l0 3l-1 1l1 1l0 1l-2 2l-2 1l-3 1l-2 2l1 1l0 2l-2 0l0 -2l-1 -1l0 -1l1 -4l-1 -2l-1 -5l3 -3l1 -3l1 0l0 -2l0 -1l0 -2l1 -3l0 -4l-2 -1l-1 0l0 -1l-2 0l-2 0l0 -2l0 -2l8 -3l2 2l2 0l0 2l-1 1l0 3l2 2l1 -3l1 0l0 -5l-1 -2l-1 -1l-1 0l-1 -4l1 -3z"/><path data-c="748" d="M587 343l-1 1l-1 1l-2 -2l0 -1l1 -1l0 -1l1 -1l1 1l1 1l0 2z"/><path data-c="024" d="M536 272l-1 0l0 1l0 1l-1 1l-1 -3l1 -1l1 -1l1 2zM534 276l2 -1l1 0l9 0l0 3l1 1l1 2l1 1l2 0l1 -1l1 1l1 -1l0 -2l2 0l2 0l-1 1l4 0l0 2l0 1l0 2l0 2l1 1l0 4l2 0l1 -1l2 0l0 1l0 2l0 2l0 1l0 1l-6 0l0 10l1 3l2 2l-5 1l-7 0l-2 -2l-11 0l0 1l-2 -2l-2 0l-1 1l-2 0l0 -2l1 -3l1 -3l0 -1l1 -3l0 -1l2 -2l1 -2l0 -2l0 -2l-1 -1l0 -2l-1 -2l0 -1l1 -1l-1 -3l0 -2l-2 -3z"/><path data-c="108" d="M585 264l0 1l1 1l0 1l-1 1l-1 1l-1 1l-1 1l0 -4l-1 -2l2 1l1 -2l1 0z"/><path data-c="376" d="M595 150l0 1l-1 -1l-1 2l1 1l-1 0l0 1l1 0l1 1l-1 5l-1 -1l-1 -4l0 -1l0 -1l1 -1l0 -3l0 -1l1 0l1 0l0 1l0 1z"/><path data-c="422" d="M595 148l-1 0l-1 0l1 -2l1 -2l0 -1l1 1l1 1l-2 1l0 2z"/><path data-c="450" d="M638 296l0 2l1 2l0 4l1 1l-1 2l0 1l-1 -2l-1 1l1 2l0 2l-1 1l-1 2l-1 4l-2 5l-2 6l-1 4l-2 4l-2 1l-3 1l-1 -1l-2 -1l-1 -2l0 -2l-1 -3l0 -2l1 -3l1 0l0 -1l2 -3l0 -2l0 -1l-1 -2l0 -3l1 -2l1 -2l1 0l2 -1l1 -1l1 0l2 -2l2 -2l1 -1l0 -2l1 1l2 -3l0 -1l1 -2l1 1z"/><path data-c="275" d="M594 154l-1 0l0 -1l1 0l-1 -1l1 -2l1 1l0 2l-1 1z"/><path data-c="270" d="M454 212l3 0l0 -1l1 0l1 1l1 0l1 -1l1 1l-2 1l-1 0l-1 -1l-1 1l-1 0l-3 0l1 -1z"/><path data-c="788" d="M525 158l-1 -6l-2 -2l-2 -2l0 -3l1 -2l1 -2l0 -3l0 -2l3 -1l2 0l0 2l2 -2l0 1l-1 2l0 1l1 1l0 3l-2 1l0 2l2 0l0 2l1 0l0 3l-1 1l-1 1l-1 1l0 1l0 2l-2 1z"/><path data-c="012" d="M477 167l0 -1l0 -4l4 -2l3 -1l2 0l1 -2l3 -1l0 -3l2 0l1 -1l4 -1l0 -1l-1 -1l-1 -3l0 -2l-1 -2l3 -2l3 -1l1 -1l3 -1l4 -1l5 0l1 1l2 -2l3 0l1 1l2 0l0 2l0 3l-1 2l-1 2l0 3l2 2l2 2l1 6l1 2l1 2l-1 3l0 1l0 2l0 2l-1 1l2 3l0 1l1 2l1 -1l2 2l2 2l-10 6l-7 6l-4 2l-3 0l0 -2l-2 0l-1 -1l-1 -2l-9 -7l-9 -7l-10 -8z"/><path data-c="400" d="M595 151l0 -1l3 1l5 -3l1 4l-5 2l3 3l-1 0l0 2l-2 0l-1 1l-1 1l-3 0l0 -1l1 -5l-1 -1l1 -1l0 -2z"/><path data-c="784" d="M640 177l1 0l0 1l2 0l2 0l2 0l2 -2l2 -3l1 -2l1 2l0 2l-1 0l0 2l0 1l-1 0l0 2l0 1l0 1l-1 1l-8 -2l-1 -3l-1 -1z"/><path data-c="634" d="M638 176l0 -3l0 -1l1 -1l1 1l0 2l0 2l-1 0l-1 0z"/><path data-c="414" d="M629 159l0 1l0 1l1 2l-2 0l0 -1l-3 -1l2 -3l2 1z"/><path data-c="368" d="M604 152l-1 -4l5 -4l1 -4l-1 -2l2 -1l1 -2l1 -1l3 1l1 1l1 -1l2 4l2 1l1 2l-2 1l0 3l2 3l4 2l2 2l-1 2l1 0l1 2l1 2l-1 0l-2 -1l-2 3l-5 0l-8 -6l-4 -3l-4 0z"/><path data-c="512" d="M651 182l0 -1l0 -1l0 -2l1 0l0 -1l0 -2l1 0l2 2l1 2l2 0l2 1l2 1l0 1l1 1l1 1l-1 2l-1 0l-1 2l0 2l-2 0l0 2l0 2l0 1l-1 0l-2 1l0 1l-1 1l-1 0l-1 1l0 1l-2 1l-1 0l-2 1l-1 0l-1 -2l-3 -6l8 -3l1 -6l-1 -3z"/><path data-c="548" d="M963 308l1 1l-1 1l-1 -2l1 0zM962 307l0 -1l0 -3l1 1l0 3l-1 0z"/><path data-c="116" d="M785 217l-1 -4l2 -3l3 -1l3 1l2 1l1 -2l3 1l1 2l0 4l-5 3l2 2l-3 0l-2 1l-3 0l-1 -2l-2 -3z"/><path data-c="764" d="M792 210l-3 -1l-3 1l-2 3l1 4l-2 -2l-3 0l0 -2l-2 0l0 3l-1 5l-1 3l1 2l2 0l1 3l1 3l1 2l2 0l2 2l-1 1l-2 1l0 -2l-3 -1l-1 -1l-1 -2l-2 -2l-1 -1l0 2l-1 -2l0 -2l1 -3l1 -3l1 -3l-1 -3l0 -2l-1 -2l-2 -2l-1 -2l1 -1l1 -2l-2 -3l-2 -2l-2 -3l1 0l1 -4l2 0l1 -1l2 -1l1 1l1 2l2 0l-1 3l1 3l3 -2l0 1l2 0l0 -1l3 0l2 3l1 3l2 3l1 2l-1 2z"/><path data-c="418" d="M798 210l-3 -1l-1 2l-2 -1l1 -2l-1 -2l-2 -3l-1 -3l-2 -3l-3 0l0 1l-2 0l0 -1l-3 2l-1 -3l1 -3l-2 0l-1 -2l-1 -1l0 -1l2 -3l1 1l1 0l-1 -3l1 -1l2 3l2 3l4 0l1 3l-2 0l0 2l4 1l2 4l3 3l2 2l1 3l0 3z"/><path data-c="104" d="M775 190l-2 1l-1 1l-2 0l-1 4l-1 0l2 3l2 2l2 3l-1 2l-1 1l1 2l2 2l1 2l0 2l1 3l-1 3l-1 3l-1 -3l1 -2l-1 -2l0 -3l-2 -2l-1 -4l-1 -4l-2 -3l-1 2l-3 2l-2 0l-1 -1l0 -4l-1 -3l-3 -4l1 -1l-2 0l-3 -3l0 -3l1 1l0 -2l1 -1l-1 -2l1 -1l-1 -3l2 1l1 -3l0 -2l1 -2l0 -2l3 -3l2 1l-1 -2l1 -1l-1 -1l2 0l1 2l1 1l1 2l1 3l-2 3l0 3l3 0l1 3l2 1l0 2l2 1l1 1l2 -1l0 1l-2 3l0 1z"/><path data-c="704" d="M791 222l2 -1l3 0l-2 -2l5 -3l0 -4l-1 -2l0 -3l-1 -3l-2 -2l-3 -3l-2 -4l-4 -1l0 -2l2 0l-1 -3l-4 0l-2 -3l-2 -3l2 -1l2 0l2 0l2 -2l2 1l3 1l0 2l1 1l3 1l-3 3l-2 3l0 2l3 4l3 4l3 2l2 3l2 6l0 5l-2 2l-3 2l-2 3l-4 3l-1 -2l1 -2l-2 -2z"/><path data-c="408" d="M834 118l0 1l-1 0l0 1l0 1l1 2l-1 1l-1 1l-1 1l-1 1l0 1l0 1l1 0l3 2l-1 0l-1 1l-1 0l-1 1l-1 0l-1 0l-1 0l0 1l-1 -1l-1 -1l0 -1l0 -1l0 -2l-1 -1l-1 0l-2 -1l1 -2l2 -2l1 -2l2 1l2 0l-1 -1l3 -2l0 -2l3 2z"/><path data-c="410" d="M829 133l1 0l1 -1l1 0l1 -1l1 0l3 3l2 2l1 4l0 2l-2 1l-2 1l-2 0l-1 -2l0 -2l-3 -3l2 -1l-3 -3z"/><path data-c="496" d="M716 96l3 0l3 -3l3 -1l3 1l2 0l3 1l2 0l4 1l1 -2l-1 -2l1 -3l3 1l2 0l4 1l1 2l4 2l2 -1l3 0l3 0l3 2l2 1l3 0l3 1l2 -1l3 0l2 -3l2 1l2 1l2 -1l1 3l-1 3l2 1l1 0l3 0l1 -1l2 1l4 2l0 2l-2 -1l-3 1l-2 0l-1 3l-3 1l-2 2l-2 -1l-2 0l0 2l1 1l1 1l-1 1l-2 2l-2 1l-4 0l-3 1l-3 2l-1 -1l-3 0l-5 -2l-3 -1l-3 1l-5 -1l-3 0l-2 -2l-3 -3l-1 0l-4 -2l-4 0l-3 -1l-1 -1l-1 -4l-3 -3l-4 -1l-2 -2l-2 -2z"/><path data-c="356" d="M762 164l1 1l-1 1l1 2l-2 -1l-3 3l0 2l-1 2l0 2l-1 3l-2 -1l1 3l-1 1l1 2l-1 1l-3 -6l-1 2l-1 -1l0 -2l1 0l1 -3l-2 -1l-2 0l-3 0l0 -2l-2 0l-2 -2l-1 2l3 2l-2 1l0 1l2 1l-1 2l2 3l1 2l-1 2l-1 0l-4 0l1 3l-1 2l-4 2l-3 4l-1 2l-3 2l0 1l-1 1l-2 1l-2 1l0 2l1 4l0 3l-1 3l1 5l-2 1l-1 2l1 1l-3 1l0 2l-2 1l-2 -3l-2 -4l-1 -4l-1 -1l-2 -3l-1 -4l-1 -2l-3 -5l-1 -6l-2 -4l0 -4l-1 -3l-4 2l-2 -1l-4 -4l1 -1l-1 -1l-3 -3l1 -2l6 0l-1 -3l-1 -1l-1 -3l-2 -1l2 -4l4 0l2 -3l1 -3l2 -4l-1 -2l2 -2l-2 -1l-2 -3l-1 -3l1 -1l4 1l3 -1l2 -2l4 3l0 3l1 2l1 1l-2 0l1 4l3 2l4 2l-1 1l-1 3l3 2l3 1l4 2l4 1l2 1l2 1l3 0l2 0l1 -1l-1 -2l0 -2l1 0l1 2l0 1l3 1l1 0l3 0l2 0l0 -2l-2 -1l3 -1l1 -2l3 -2l2 1l2 -2l2 2l-1 2l3 0z"/><path data-c="050" d="M754 185l0 2l-1 -1l0 3l-1 -2l0 -1l-1 -2l-1 -2l-3 0l1 1l-1 2l-1 0l-1 0l-1 -1l-1 -2l-2 -3l1 -2l-2 -1l0 -1l2 -1l-3 -2l1 -2l2 2l2 0l0 2l3 0l2 0l2 1l-1 3l-1 0l0 2l1 1l1 -2l3 6z"/><path data-c="064" d="M747 166l2 1l0 2l-2 0l-3 0l-1 0l-3 -1l0 -1l1 -2l2 -1l2 1l1 0l1 1z"/><path data-c="524" d="M738 165l0 2l1 2l-1 1l-2 0l-3 0l-2 -1l-2 -1l-4 -1l-4 -2l-3 -1l-3 -2l1 -3l1 -1l1 -1l3 1l3 2l1 1l2 1l2 1l2 1l3 1l4 0z"/><path data-c="586" d="M705 141l-2 2l-3 1l-4 -1l-1 1l1 3l2 3l2 1l-2 2l1 2l-2 4l-1 3l-2 3l-4 0l-2 4l2 1l1 3l1 1l1 3l-6 0l-1 2l-2 -1l-1 -2l-3 -3l-5 1l-4 0l-4 1l1 -4l3 -2l0 -1l-1 -1l-1 -3l-3 -1l-1 -2l-2 -2l5 2l3 -1l1 1l1 -1l2 0l3 -1l0 -3l1 -2l2 0l0 -1l2 0l1 0l1 -1l-1 -2l1 -2l1 0l-1 -3l3 1l0 -2l0 -1l1 -1l-1 -2l-1 -1l1 -2l3 0l3 -1l1 0l1 -1l3 2l1 2l5 2z"/><path data-c="004" d="M674 135l1 0l2 0l1 1l2 -1l1 0l0 -1l2 0l0 -1l0 -1l1 -1l2 1l0 1l1 3l1 1l1 -1l1 0l1 -2l2 0l3 0l0 1l-1 1l-1 0l-3 1l-3 0l-1 2l1 1l1 2l-1 1l0 1l0 2l-3 -1l1 3l-1 0l-1 2l1 2l-1 1l-1 0l-2 0l0 1l-2 0l-1 2l0 3l-3 1l-2 0l-1 1l-1 -1l-3 1l-5 -2l2 -3l0 -2l-2 0l-1 -3l-1 -2l1 -2l-2 0l1 -3l0 -4l3 1l2 0l0 -2l2 0l1 -1l0 -3l2 0l1 -1l1 0l1 1z"/><path data-c="762" d="M677 135l1 -3l-1 -2l-2 -1l0 -2l2 1l1 -2l1 -2l3 -1l0 1l0 1l1 0l0 1l-3 0l0 2l3 -1l3 1l5 0l1 3l1 0l2 0l0 2l1 1l-3 0l-2 0l-1 2l-1 0l-1 1l-1 -1l-1 -3l0 -1l-2 -1l-1 1l0 1l0 1l-2 0l0 1l-1 0l-2 1l-1 -1z"/><path data-c="417" d="M681 119l1 -2l1 0l5 1l0 -2l1 -1l4 2l1 -1l4 0l4 1l1 1l2 0l0 1l-4 2l0 1l-3 1l-1 2l-3 -1l-1 1l-2 1l0 1l0 1l-5 0l-3 -1l-3 1l0 -2l3 0l0 -1l2 1l3 -3l-4 -1l-1 0l-2 -1l1 -2l-1 0z"/><path data-c="795" d="M635 120l0 -1l3 0l2 0l2 3l2 0l3 0l-1 -2l2 -1l2 -2l3 2l1 2l1 1l3 0l1 1l2 3l4 2l2 2l3 1l3 2l1 2l-1 -1l-1 0l-1 1l-2 0l0 3l-1 1l-2 0l0 2l-2 0l-3 -1l-1 -3l-2 0l-3 -3l-2 0l-4 -2l-2 0l-1 1l-1 0l-2 1l-2 1l-1 -2l0 -4l-2 -1l0 -2l-2 0l0 -3l3 1l2 -1l-2 -2l-2 -2l-1 1l0 2l-1 -2z"/><path data-c="364" d="M630 159l-1 -2l-1 -2l-1 0l1 -2l-2 -2l-4 -2l-2 -3l0 -3l2 -1l-1 -2l-2 -1l-2 -4l-2 -2l1 -1l-2 -4l2 -1l0 1l2 2l2 0l1 0l2 -2l1 -1l1 1l0 2l2 2l0 -1l1 3l3 1l2 1l4 1l4 -1l0 -1l2 -1l2 -1l1 0l1 -1l2 0l4 2l2 0l3 3l2 0l1 3l0 4l-1 3l2 0l-1 2l1 2l1 3l2 0l0 2l-2 3l2 2l1 2l3 1l1 3l1 1l0 1l-3 2l-1 4l-5 -1l-3 -1l-3 -1l-2 -4l-1 0l-2 0l-3 2l-3 -1l-3 -3l-3 0l-2 -4l-3 -4l-1 1l-2 -1l-1 1z"/><path data-c="760" d="M595 150l0 -1l0 -1l0 -2l2 -1l-1 -1l-1 -1l-1 -2l1 -1l1 -1l0 -1l0 -2l1 1l3 -1l1 1l2 0l3 -2l2 1l3 -1l-1 2l-2 1l1 2l-1 4l-5 4l-5 3l-3 -1z"/><path data-c="051" d="M621 130l-1 0l-2 -2l-1 0l-1 -1l-1 -1l-2 -1l0 -1l-1 -2l4 0l0 1l1 0l0 1l1 1l0 1l1 1l1 1l1 2z"/><path data-c="752" d="M526 67l0 -2l2 -2l1 -3l-2 -2l0 -4l1 -2l2 0l1 -1l-1 -1l3 -4l2 -3l1 -2l2 0l0 -2l5 1l0 -2l1 0l3 1l4 2l0 4l1 1l-3 1l-2 2l0 2l-3 2l-4 3l-1 4l2 2l2 1l-2 4l-2 0l0 5l-2 3l-2 0l-2 2l-2 1l-1 -3l-2 -4l-2 -4z"/><path data-c="112" d="M566 75l3 1l0 1l2 -1l2 1l1 1l-1 1l2 2l1 1l2 1l1 1l-1 0l-2 0l-1 1l1 1l1 2l-2 0l-1 0l0 2l-1 0l-2 0l-1 -1l0 1l-1 -1l-2 0l-3 -1l-3 0l-1 0l-2 1l-1 0l0 -1l-1 -2l1 0l0 -2l-1 -1l0 -1l3 0l2 -1l0 -2l2 -1l0 -1l1 -1l2 -1z"/><path data-c="804" d="M577 88l1 0l0 -1l1 0l3 0l1 2l0 1l2 0l1 2l4 1l2 0l1 1l2 0l4 1l0 1l-1 2l1 2l0 1l-3 0l-1 1l0 1l-2 0l-1 2l-2 0l-2 1l0 2l0 -1l-1 0l-1 0l-2 -1l0 1l0 -1l-4 0l-1 -2l-2 1l-1 2l-1 2l-2 -1l-1 1l-1 -1l1 0l0 -1l1 -1l-1 -1l1 0l0 1l2 0l0 -1l-1 -1l-1 -2l-1 0l0 -1l-1 -1l-1 0l-2 -1l-1 0l-1 1l-1 0l-1 0l-1 1l-1 0l-1 -1l-2 0l-2 0l-1 1l0 -1l-1 -1l0 -1l1 -1l-1 -1l2 -3l2 0l0 -1l-2 -3l1 0l2 -1l1 0l3 0l3 1l2 0l1 1l0 -1l1 1l2 0l1 0l0 -2l1 0l2 0z"/><path data-c="616" d="M556 82l0 1l1 1l0 2l-1 0l1 2l0 1l2 3l0 1l-2 0l-2 3l1 1l-3 -1l-2 0l-1 0l-1 1l-1 -2l-1 1l-1 0l-1 -2l-2 0l0 -1l-2 0l-1 0l0 -1l-2 0l-1 -1l-2 -2l1 -1l-1 -2l-1 -1l1 -1l-1 -2l1 0l4 -2l3 -1l2 1l1 0l2 0l3 1l4 0l2 0l0 1z"/><path data-c="040" d="M542 100l0 1l-1 0l0 1l-1 2l0 1l-2 0l-1 0l-2 0l-4 -1l-1 -1l-2 1l-2 0l-1 0l-1 -1l0 -1l1 0l1 1l0 -1l2 0l2 -1l1 0l1 1l0 -3l1 0l1 -1l1 1l2 -2l1 0l2 1l1 0l1 0l0 1l0 1z"/><path data-c="348" d="M555 99l1 1l0 1l-1 0l-1 3l-1 2l-2 0l-2 0l-2 1l-1 1l-2 -1l-2 -1l-1 -1l0 -1l-1 0l1 -2l0 -1l1 0l0 -1l1 1l1 0l2 0l1 -1l1 0l1 0l1 -1l1 0l0 -1l3 1l1 0z"/><path data-c="498" d="M566 100l1 -1l1 0l2 1l1 0l1 1l0 1l1 0l1 2l1 1l0 1l-2 0l0 -1l-1 0l1 1l-1 1l0 1l-1 0l-1 -1l1 -1l-1 -2l-1 -2l-1 -1l-1 -1l-1 0z"/><path data-c="642" d="M571 108l1 1l1 -1l2 1l0 1l-1 1l-1 -1l0 4l-2 0l-2 -1l-3 0l-1 1l-4 0l-2 -1l-1 1l-1 -2l0 -1l-1 1l-2 -1l0 -2l-1 0l-1 -1l-1 -2l2 0l1 -2l1 -3l1 0l1 -1l2 0l2 0l1 1l1 0l1 -1l1 0l1 0l1 0l1 1l1 1l1 2l1 2l-1 1l1 1z"/><path data-c="440" d="M563 77l0 1l-2 1l0 2l-2 1l-3 0l0 -1l-2 0l0 -1l0 -1l-1 0l-3 -1l0 -3l2 0l4 0l3 -1l0 1l1 0l3 2z"/><path data-c="428" d="M564 71l1 1l0 1l1 2l-2 1l-1 1l-3 -2l-1 0l0 -1l-3 1l-4 0l-2 0l0 -2l0 -2l3 -1l2 3l2 -1l0 -2l2 0l1 0l2 1l2 0z"/><path data-c="233" d="M564 65l1 1l-2 1l2 3l-1 1l-2 0l-2 -1l-1 0l-2 0l0 -2l-1 1l-2 -1l0 -2l3 -1l2 0l3 0l2 0z"/><path data-c="276" d="M534 82l1 2l-1 1l1 1l1 2l-1 1l2 2l-1 0l-1 0l-1 0l-1 1l-1 1l-2 0l0 1l1 2l1 0l2 2l-1 1l-1 0l0 3l-1 -1l-1 0l-2 1l-2 0l0 1l-1 -1l-1 0l-3 -1l0 1l-2 0l0 -3l1 -2l-4 0l-1 -1l0 -2l0 -2l0 -4l1 0l1 -1l0 -3l0 -1l2 -1l0 1l2 -1l-1 -2l0 -1l2 0l2 0l0 1l2 1l0 1l3 -1l1 -1l3 1l1 1z"/><path data-c="100" d="M557 112l1 2l1 -1l2 1l4 0l1 -1l3 0l2 1l2 0l-2 1l0 3l1 2l-3 -1l-2 1l0 2l-2 0l-2 -1l-2 1l-2 0l0 -2l-2 -1l1 -1l-1 0l1 -1l0 -1l-1 -2l0 -1l0 -1z"/><path data-c="300" d="M569 141l0 1l-4 1l0 -1l-3 -1l0 -1l2 1l2 0l2 0l0 1l1 -1zM559 122l2 0l2 -1l2 1l2 0l0 -2l1 1l0 2l-1 0l-2 0l-1 0l-3 1l2 2l-1 0l-2 0l-1 -2l-1 1l1 2l2 2l-1 0l1 2l2 1l0 2l-3 -1l1 1l-1 1l1 3l-2 0l-2 -2l-1 -2l-1 -3l-1 -1l-2 -2l0 -1l1 -1l0 -1l1 -1l0 -1l2 0l1 -1l1 0l1 0z"/><path data-c="792" d="M617 135l-1 1l-1 -1l-3 -1l-1 1l-3 1l-2 -1l-3 2l-2 0l-1 -1l-3 1l-1 -1l0 2l0 1l-1 1l-1 -2l1 -1l-2 0l-2 -1l-2 2l-4 1l-2 -2l-3 0l0 1l-2 1l-3 -2l-3 0l-1 -3l-2 -2l1 -3l-2 -1l2 -3l4 0l1 -3l5 1l3 -3l3 -1l4 0l5 3l4 1l3 -1l2 1l3 -2l2 0l3 1l1 2l0 1l2 1l1 1l-2 1l2 4l-1 1l2 2zM567 120l2 -1l3 1l0 1l2 1l0 1l-3 0l-1 1l-2 2l-1 -2l0 -1l1 0l0 -2l-1 -1z"/><path data-c="008" d="M554 123l0 1l-1 1l0 1l-1 1l0 -1l-2 -1l0 -1l0 -3l0 -1l-1 -1l1 -2l1 1l1 1l1 1l0 1l0 2l1 0z"/><path data-c="191" d="M541 105l1 1l2 1l2 1l1 -1l1 1l1 1l-1 1l-1 0l-2 0l-2 -1l-1 0l-1 1l-1 -1l0 2l1 1l1 1l1 1l1 1l1 1l2 1l0 1l-2 -1l-2 -1l-2 -1l-3 -3l1 0l-1 -1l0 -1l-2 -1l-1 2l-1 -2l0 -1l1 0l1 0l1 0l1 0l1 0l0 -1l1 -1l1 -1z"/><path data-c="756" d="M524 102l0 1l1 1l1 0l0 1l-1 1l-2 -1l-1 2l-1 0l0 -1l-2 1l-1 0l-1 0l-1 -2l-1 1l0 -2l2 -1l0 -1l1 0l1 0l2 0l0 -1l3 1z"/><path data-c="442" d="M515 94l0 2l-1 0l0 -2l1 0z"/><path data-c="056" d="M515 92l0 2l-1 0l0 2l-2 -2l-1 0l-2 -1l-1 -1l-2 0l0 -2l2 0l2 0l2 -1l2 2l1 1z"/><path data-c="528" d="M517 83l0 1l0 3l-1 1l-1 0l0 4l-1 -1l-2 -2l-2 1l-2 0l1 -1l2 -5l4 -1l2 0z"/><path data-c="620" d="M477 120l1 -1l1 0l0 1l2 0l2 0l1 2l-2 0l0 3l0 2l-1 0l1 2l-1 2l1 1l-1 1l-1 1l1 1l-2 1l-1 0l-1 0l0 -2l0 -2l-1 -1l-1 -1l1 -2l1 -1l0 -2l0 -1l0 -2l0 -1l0 -1z"/><path data-c="724" d="M481 135l-1 -1l1 -1l1 -1l-1 -1l1 -2l-1 -2l1 0l0 -2l0 -3l2 0l-1 -2l-2 0l-2 0l0 -1l-1 0l-1 1l0 -2l-1 -2l4 -2l3 1l3 -1l3 1l2 0l4 0l1 1l5 2l1 -1l3 1l3 0l0 2l-3 2l-3 1l0 1l-2 2l-1 2l1 2l-1 2l-1 2l-2 0l-2 3l-3 0l-2 0l-2 1l-1 1l-1 0l-1 -1l-1 -2l-2 -1z"/><path data-c="372" d="M485 82l0 2l-1 3l-5 2l-3 -1l2 -3l-1 -3l3 -2l2 -2l0 2l0 1l1 0l2 1z"/><path data-c="540" d="M955 324l1 3l1 1l-1 1l-1 -1l-2 -2l-1 -1l-1 -3l0 -1l1 0l1 1l1 2l1 0z"/><path data-c="090" d="M952 290l0 1l-2 0l0 -2l1 1l1 0zM951 287l-1 1l-1 -3l-1 -2l1 0l1 3l1 1zM948 288l-1 0l-1 0l-1 -1l0 -1l2 1l1 0l0 1zM946 282l0 1l0 1l-2 -2l-1 -1l-1 -1l2 1l2 1zM939 279l1 1l-1 0l-1 -1l-1 -1l0 -1l2 2z"/><path data-c="554" d="M957 386l-2 2l-3 2l-3 2l0 -1l0 -1l3 -2l0 -2l-2 -1l1 -2l2 -1l2 -2l1 -2l0 -3l1 0l-1 -1l0 -3l0 -3l1 0l0 2l2 1l-1 3l0 3l2 -2l0 1l-1 2l2 1l1 1l3 -2l1 1l-3 3l-2 1l-2 0l-1 1l0 2l-1 0zM931 398l3 -2l3 -2l3 -2l1 -1l2 -2l2 -1l0 1l0 1l3 -1l-1 1l0 2l-2 1l-4 3l-2 1l0 2l-2 0l-3 1l-2 2l-4 3l-3 2l-2 0l-2 0l-1 -1l-2 0l0 -1l3 -2l5 -4l2 0l3 -1z"/><path data-c="036" d="M880 389l2 0l-2 4l-2 1l-2 2l-3 2l-2 0l0 -3l1 -2l0 -3l1 -2l1 1l2 1l2 -1l2 0zM836 361l-4 1l-2 1l-1 2l-2 1l-2 0l-2 1l-2 -1l-2 0l-2 1l-2 1l-1 0l-1 1l-2 1l-2 0l-2 0l-2 -2l-1 -1l1 -2l1 0l1 -1l0 -1l1 -2l1 -2l-1 -3l0 -2l1 -2l-1 -2l1 -1l-1 -2l0 -2l-1 -3l0 -1l1 1l0 -3l1 1l0 1l1 -1l-1 -3l0 -1l0 -1l0 -2l1 0l1 -2l0 -2l2 -2l-1 2l2 -2l2 -1l2 -2l2 -1l2 0l3 -1l1 0l1 -1l1 0l1 0l3 -1l2 -2l1 -1l2 -2l0 -1l1 -2l2 -3l1 3l1 -1l-1 -1l2 -2l1 1l0 -2l2 -2l1 -1l1 -1l1 -1l1 1l0 -1l1 -1l2 0l1 1l2 2l1 0l2 1l0 -2l2 -3l1 -1l1 -2l2 -1l1 0l3 -1l0 -1l-2 -1l2 -1l1 1l2 1l2 1l1 0l1 1l2 -1l1 0l1 -1l1 2l-1 2l-1 1l-1 0l0 2l-1 1l-2 2l0 1l2 1l2 2l2 1l1 2l1 0l1 0l0 1l3 2l2 -2l1 -1l1 -2l0 -2l2 -2l0 -2l0 -1l0 -2l1 -2l0 -1l0 -1l1 -1l1 -2l0 -1l1 -1l1 1l-1 2l1 1l0 1l1 2l0 2l-1 1l1 2l2 -1l1 1l1 2l-1 1l0 3l0 2l1 0l0 3l0 1l0 3l3 1l1 2l2 1l-1 1l1 2l0 4l2 -1l0 1l1 0l0 3l1 2l1 1l1 3l0 3l0 2l-1 2l0 2l-1 3l-1 2l-2 3l-1 2l-1 2l-3 3l-2 1l-2 3l-2 2l-2 2l-2 2l-2 2l-1 3l0 1l-2 1l-3 0l-3 1l-2 2l-2 1l-2 -1l-1 -1l1 -2l-2 1l-3 2l-2 -1l-1 0l-2 0l-2 -1l0 -2l0 -3l0 -1l0 -2l-3 0l2 -2l0 -2l-2 2l-3 1l2 -2l2 -2l1 -2l1 -2l-3 3l-2 1l-2 3l-2 -2l1 -2l-1 -2l-1 -1l1 -1l-3 -2l-2 0l-2 -2l-5 1l-3 1l-4 1l-2 0z"/><path data-c="144" d="M728 232l0 3l-1 1l-2 1l-2 -3l-1 -5l1 -5l2 2l2 2l1 4z"/><path data-c="156" d="M802 197l-3 -1l0 -3l1 -1l3 -1l1 0l1 1l-1 2l0 1l-2 2zM705 118l-1 -1l2 -1l-4 -6l4 -1l1 -1l0 -5l6 1l0 -2l-1 -3l2 0l1 -2l1 -1l2 2l2 2l4 1l3 3l1 4l1 1l3 1l4 0l4 2l1 0l3 3l2 2l3 0l5 1l3 -1l3 1l5 2l3 0l1 1l3 -2l3 -1l4 0l2 -1l2 -2l1 -1l-1 -1l-1 -1l0 -2l2 0l2 1l2 -2l3 -1l1 -3l2 0l3 -1l2 1l0 -2l-4 -2l-2 -1l-1 1l-3 0l-1 0l-2 -1l1 -3l-1 -3l4 2l2 -2l0 -2l0 -3l1 -1l-1 -2l-2 0l1 -2l3 -1l3 0l4 1l3 1l3 4l2 1l2 2l3 3l5 1l4 2l3 3l3 0l2 -1l3 -1l1 3l-1 1l1 3l0 3l-3 0l-1 1l2 3l1 4l-1 0l1 1l-3 -2l0 2l-3 2l1 1l-2 0l-2 -1l-1 2l-2 2l-1 2l-3 1l-1 2l-3 1l1 -2l-1 -1l1 -2l-2 -2l-2 1l-2 2l-1 2l-2 1l-1 1l2 2l3 1l0 1l3 1l2 -2l3 1l1 0l2 2l-4 1l0 2l-2 1l-1 3l4 1l2 4l2 3l3 2l1 2l-2 1l2 2l1 1l1 3l0 2l-2 1l-1 3l-1 4l-1 4l-3 3l-3 3l-3 0l-2 2l-1 -1l-1 1l-4 2l-2 1l-1 3l-1 0l-1 -2l0 -1l-4 -1l-1 0l-3 -1l-1 -1l0 -2l-3 -1l-2 -1l-2 2l-2 0l-2 0l-2 1l-1 1l1 3l-1 0l-1 -1l0 -1l-2 1l-1 -1l-2 -1l0 -2l-2 -1l-1 -3l-3 0l0 -3l2 -3l-1 -3l-1 -2l-1 -1l-1 -2l-2 0l-3 0l1 -2l-2 -2l-2 2l-2 -1l-3 2l-1 2l-3 1l-1 -1l-1 0l-2 -1l-2 1l-1 2l-1 -2l-1 0l-4 0l-3 -1l-2 -1l-2 -1l-2 -1l-1 -1l-3 -2l-3 -1l-1 1l-4 -2l-3 -2l-1 -4l2 0l-1 -1l-1 -2l0 -3l-4 -3l-5 -2l-1 -2l-3 -2l0 -1l-1 -1l0 -2l-2 0l-1 0l-1 -3l0 -1l0 -1l2 -1l1 -1l3 1l1 -2l3 -1l0 -1l4 -2l0 -1z"/><path data-c="158" d="M831 177l0 5l-1 3l-2 -3l0 -2l0 -4l2 -2l1 1l0 2z"/><path data-c="380" d="M526 104l2 0l2 -1l1 1l4 1l-1 2l1 1l-2 0l-2 1l0 1l0 1l1 2l2 1l2 3l3 3l2 0l0 1l2 1l2 1l2 2l1 0l-1 2l-1 -2l-3 0l0 2l1 1l0 2l-1 0l-1 3l-1 0l0 -1l0 -2l1 -1l-1 -2l-1 -1l-1 -1l-1 -1l-2 -1l-1 -1l-2 0l-2 -1l-2 -3l-2 -1l-1 -4l-1 0l-3 -1l-1 0l-1 2l-1 0l0 -1l-1 -1l-1 -2l1 -1l-1 -1l0 -1l1 0l1 0l2 -1l0 1l1 0l1 -2l2 1l1 -1l0 -1zM538 132l2 0l0 2l0 1l0 2l-3 -1l-1 -1l-4 -1l1 -2l3 0l2 0zM522 123l2 -1l1 2l0 5l-1 -1l-1 2l-1 -1l0 -4l-1 -2l1 0z"/><path data-c="208" d="M524 79l-2 0l-2 0l-1 -2l0 -3l0 -1l1 -1l2 0l1 -1l2 -1l0 2l-1 1l0 1l2 0l-1 1l-1 0l-1 2l1 2zM529 75l1 2l-1 2l-3 -2l0 -1l3 -1z"/><path data-c="826" d="M485 82l-2 -1l-1 0l0 -1l0 -2l2 0l3 2l-2 2zM493 84l0 -2l-2 -2l-3 -1l0 -1l1 -1l-1 -1l-1 2l0 -3l-1 -2l1 -3l1 -2l2 0l3 0l-3 3l3 -1l2 0l0 3l-2 3l2 0l2 4l2 0l1 4l1 1l3 1l0 2l-1 0l1 2l-3 2l-3 0l-4 1l-1 -1l-2 1l-2 0l-2 1l-1 0l3 -4l3 0l-4 -1l-1 -1l3 -1l-1 -2l0 -2l4 1z"/><path data-c="352" d="M468 45l0 2l2 2l-3 2l-7 2l-2 0l-3 0l-6 -1l3 -1l-5 -2l4 0l0 -1l-4 -1l1 -2l4 0l3 2l3 -2l3 1l4 -1l3 0z"/><path data-c="031" d="M619 120l1 0l2 2l1 0l0 -1l1 -1l2 2l2 2l1 0l1 1l-2 0l0 3l0 1l-1 1l0 1l0 1l-2 -2l0 -2l-1 -1l-1 1l-2 2l-1 -2l-1 -1l-1 -1l0 -1l-1 -1l0 -1l-1 0l0 -1l0 -1l2 1l2 1l0 -1l-2 -2l1 0zM620 130l-2 0l-2 -2l0 -1l1 1l1 0l2 2z"/><path data-c="268" d="M602 115l2 0l4 1l4 1l0 1l2 -1l2 1l1 1l2 1l-1 0l2 2l0 1l-2 -1l-2 -1l0 1l-4 0l-3 -1l-2 0l0 -1l-1 -3l-2 -1l-1 0l-1 -1z"/><path data-c="608" d="M836 215l-2 -3l2 1l2 1l-1 2l-1 -1zM842 224l0 -1l0 -2l2 0l0 2l1 -3l0 3l0 1l-1 2l-1 1l-2 -2l1 -1zM853 229l0 2l0 2l0 3l-2 -4l-1 2l1 2l0 2l-4 -2l-1 -2l1 -2l-2 -1l-1 1l-1 0l-2 2l0 -1l0 -3l2 -1l2 -1l1 1l2 -1l0 -1l2 0l0 -3l2 2l0 2l1 1zM831 226l-4 3l1 -2l2 -2l2 -3l1 -3l0 3l-1 2l-1 2zM837 197l0 1l1 3l0 2l-1 1l0 3l1 3l1 0l1 0l4 1l0 2l1 1l0 1l-2 -1l-2 -2l0 1l-2 -2l-3 1l-1 -1l0 -1l0 -1l0 -1l-1 1l-1 -1l-1 -2l0 -3l1 1l-1 -5l1 -3l1 0l2 1l1 -1l0 1zM840 219l-1 -1l2 1l2 0l0 1l-1 1l-2 1l0 -1l0 -2zM849 217l1 3l-2 -1l0 1l1 2l-1 1l-1 -2l-1 -2l2 0l-1 -1l-2 -3l3 0l1 2z"/><path data-c="458" d="M780 235l3 1l0 2l2 -1l1 -1l2 2l1 2l0 3l0 1l0 1l1 2l1 1l1 3l0 1l-2 0l-3 -2l-3 -3l-1 -2l-1 -2l-1 -2l-1 -2l0 -3l0 -1zM830 243l-3 -1l-3 0l-1 4l-1 1l-1 4l-2 1l-3 -1l-1 0l-2 2l-2 0l-2 1l-1 -2l-1 -2l2 1l2 -1l1 -3l1 0l3 -1l2 -3l2 -2l1 2l0 -1l2 0l0 -2l0 -2l2 -2l1 -2l1 0l2 1l0 2l2 1l2 1l0 1l-2 0l1 2l-2 1z"/><path data-c="096" d="M823 238l0 2l0 2l-2 0l0 1l-1 -2l1 -1l2 -2z"/><path data-c="705" d="M535 105l2 0l1 0l2 0l0 -1l1 0l0 1l-1 1l-1 1l0 1l-1 0l-1 0l-1 0l-1 0l-1 -1l1 -2z"/><path data-c="246" d="M561 38l0 2l4 1l-2 3l3 3l-1 2l3 2l-1 2l4 2l-1 2l-2 1l-4 4l-4 0l-4 1l-3 1l-2 -2l-2 -1l0 -2l-2 -3l1 -2l2 -2l5 -3l1 0l-1 -1l-3 -2l-1 -1l0 -4l-4 -2l-3 -1l1 -1l3 1l2 0l3 1l2 -1l0 -2l3 -1l3 1l0 2z"/><path data-c="703" d="M556 97l-1 1l0 1l-1 0l-3 -1l0 1l-1 0l-1 1l-1 0l-1 0l-1 1l-2 0l-1 0l-1 -1l0 -1l0 -1l1 0l1 0l0 -1l1 0l0 -1l1 0l1 0l1 -1l1 2l1 -1l1 0l2 0l3 1z"/><path data-c="203" d="M537 91l1 1l2 0l0 1l1 0l2 0l0 1l2 0l1 2l-1 0l0 1l-1 0l0 1l-1 0l-1 0l-1 0l-1 0l-2 -1l-1 0l-2 2l-1 -1l-2 -2l-1 0l-1 -2l0 -1l2 0l1 -1l1 -1l1 0l1 0l1 0z"/><path data-c="232" d="M601 209l0 -1l1 -5l0 -2l1 -1l2 0l1 -2l2 3l1 3l1 2l4 3l2 2l1 2l1 1l2 1l-1 1l-1 -1l-1 -1l-1 -2l-2 -1l-1 -1l-2 -1l-2 0l-1 -1l-1 1l-2 -1l-1 2l-3 -1z"/><path data-c="392" d="M868 129l-1 3l2 3l0 3l1 2l-1 2l-2 1l-5 1l-2 3l-2 -1l-1 -2l-5 0l-2 2l-3 0l3 2l0 6l-1 1l-2 -1l0 -3l-2 -1l-2 -2l2 -1l1 -2l2 -2l1 -2l5 -1l3 1l0 -6l3 1l2 -3l1 -1l0 -4l-3 -4l1 -2l2 0l4 4l1 3zM867 113l1 -1l2 3l-3 1l0 4l-6 -3l1 4l-3 0l-2 -3l0 -3l3 0l-2 -4l-1 -3l5 3l3 2l2 0zM851 147l1 -2l1 1l1 -2l2 1l1 1l-1 2l-1 -1l-2 1l0 2l-2 -1l0 -2z"/><path data-c="600" d="M340 322l1 1l0 5l3 0l1 0l2 1l1 1l1 3l0 1l1 0l1 -1l1 1l0 2l0 2l0 2l0 3l-2 2l-3 1l-3 -1l-2 -1l2 -5l-1 -1l-3 -1l-4 -3l-2 0l-5 -6l0 -4l0 -1l1 -3l5 -1l2 0l3 2l0 1z"/><path data-c="887" d="M643 194l3 6l1 2l-2 1l-1 1l0 1l-2 2l-5 1l-2 3l-1 0l-1 0l-2 1l-1 1l-3 0l-1 1l-1 0l0 1l-1 0l-1 0l-2 0l-1 -2l0 -2l0 -1l-1 -2l-1 -1l1 0l-1 -2l1 -1l-1 -1l1 -1l0 -1l1 -2l1 1l1 0l3 0l3 0l1 0l1 1l1 0l2 -4l2 -1l8 -2z"/><path data-c="682" d="M594 161l3 0l1 -1l1 -1l2 0l0 -2l1 0l-3 -3l5 -2l4 0l4 3l8 6l5 0l3 1l0 1l2 0l2 3l1 1l1 1l2 1l0 2l0 1l0 1l1 1l1 1l0 1l1 0l1 0l0 1l1 1l1 3l8 2l1 -1l1 3l-1 6l-8 3l-8 2l-2 1l-2 4l-1 0l-1 -1l-1 0l-3 0l-3 0l-1 0l-1 -1l-1 2l0 1l-1 1l0 -1l-1 -1l0 -2l-2 -1l-1 -3l-1 -2l-2 -2l-2 -1l-2 -3l0 -2l0 -2l-2 -4l-1 -1l-2 -1l-1 -2l-1 -2l-1 -1l-1 -2l-2 -3l-1 -2l-2 0l1 -2l0 -1l0 -1z"/><path data-c="N. Cyprus" d="M586 142l1 -1l2 0l2 -1l-2 1l1 1l-1 0l-1 0l-1 0l-1 0z"/><path data-c="196" d="M586 142l1 0l1 0l1 0l1 0l-3 2l-1 -1l-1 -1l1 0z"/><path data-c="504" d="M494 142l1 2l0 2l1 3l1 1l0 1l-4 1l-1 1l-2 0l0 3l-3 1l-1 2l-2 0l-3 1l-4 2l0 4l-1 0l0 2l-1 0l-1 1l-2 0l-1 -1l-2 1l-1 2l-1 1l-1 4l-4 3l-1 5l-1 1l0 1l-7 1l1 -2l1 -1l1 -2l-1 -1l1 -2l2 -2l1 -1l1 -1l0 -2l1 -2l2 -1l2 -4l1 -1l2 0l3 -3l1 -1l2 -2l0 -4l1 -3l0 -2l2 -2l3 -2l2 -1l2 -3l0 -2l2 0l2 1l2 0l3 1l1 0z"/><path data-c="818" d="M601 185l-11 0l-11 0l-11 0l0 -12l-1 -12l-1 -3l1 -2l-1 -1l1 -2l4 0l2 1l3 1l1 1l2 -1l1 -1l3 -1l2 1l0 2l1 -2l2 1l2 0l2 0l1 4l1 1l-1 1l0 3l-1 2l-1 -1l-2 -1l-2 -5l1 4l2 3l2 5l2 2l1 2l2 3l0 1l0 2l3 3l1 1z"/><path data-c="434" d="M568 185l1 6l-3 0l0 2l-12 -7l-11 -6l-2 2l-2 1l-2 -2l-4 -1l-2 -2l-2 -2l-1 1l-1 -2l0 -1l-2 -3l1 -1l0 -2l0 -2l0 -1l1 -3l-1 -2l-1 -2l2 -1l0 -2l0 -1l1 -1l1 -1l1 -1l0 -3l4 1l1 0l2 1l4 1l1 3l2 1l4 1l3 2l1 -1l2 -2l-1 -2l1 -2l1 -1l2 -1l4 1l1 1l1 0l1 1l2 0l1 1l-1 2l1 1l-1 2l1 3l1 12l0 12z"/><path data-c="231" d="M633 230l-7 10l-4 0l-2 2l-2 0l-1 1l-2 0l-1 -1l-2 2l-1 1l-2 0l-1 -1l-1 0l-4 -2l-2 0l-1 -1l0 -2l-1 -1l-2 -3l-1 -1l-1 -1l-1 -2l-2 0l1 -2l1 0l1 -1l0 -3l0 -3l2 -1l0 -2l1 -2l2 -2l1 -3l0 -3l3 1l1 -2l2 1l1 -1l1 1l2 0l2 1l1 1l2 1l1 2l1 1l-1 2l-1 1l0 1l0 1l2 0l1 1l0 1l1 2l1 1l1 1l9 4l2 0z"/><path data-c="262" d="M618 215l1 1l1 -1l0 1l0 1l-1 1l1 1l-1 2l-1 -1l-2 0l0 -1l0 -1l1 -1l1 -2z"/><path data-c="Somaliland" d="M636 219l0 1l0 4l0 1l-1 2l-2 3l-2 0l-9 -4l-1 -1l-1 -1l-1 -2l0 -1l1 -2l1 1l1 1l1 1l1 0l3 -1l3 0l2 -1l2 0l1 -1l1 0z"/><path data-c="800" d="M595 259l-6 0l-3 0l-1 1l-2 1l0 -1l0 -2l1 -1l0 -3l0 -1l1 -2l1 -1l1 -1l-1 -1l0 -3l1 -1l2 1l2 -1l2 0l2 -2l1 3l1 1l1 4l-1 2l-1 2l-1 2l0 3z"/><path data-c="646" d="M585 260l1 2l0 1l-1 1l-1 0l-1 2l-2 -1l1 -2l0 -2l1 -1l0 1l2 -1z"/><path data-c="070" d="M547 117l-2 -1l-1 -1l-1 -1l-1 -1l-1 -1l-1 -1l0 -2l1 1l1 -1l1 0l2 1l2 0l1 0l1 0l-1 2l2 1l-1 2l-1 0l0 1l-1 1z"/><path data-c="807" d="M557 119l2 1l0 2l-1 0l-1 0l-1 1l-2 0l-1 0l0 -2l0 -1l0 -1l2 0l1 0l1 0z"/><path data-c="688" d="M547 107l2 -1l2 0l1 2l1 1l1 0l0 2l2 1l1 -1l0 1l0 1l0 1l1 2l0 1l-1 1l1 0l-1 1l-1 0l-1 0l0 -1l1 -1l-1 0l-1 0l0 -1l-1 0l0 -1l0 1l-1 1l-1 -1l-1 0l0 -1l-1 0l1 -2l-2 -1l1 -2l-1 0l1 -1l-1 -1l-1 -1z"/><path data-c="499" d="M551 118l-1 -1l-1 2l1 1l-1 0l-1 -1l-1 -1l0 -1l1 -1l0 -1l1 0l1 0l0 1l1 0l1 1l-1 1z"/><path data-c="Kosovo" d="M553 120l-1 -1l-1 -1l1 -1l1 -1l0 -1l0 1l1 0l0 1l1 0l1 0l-1 1l0 1l-2 0l0 1z"/><path data-c="780" d="M328 221l2 0l0 2l-2 1l-1 -1l1 -1l0 -1z"/><path data-c="728" d="M586 245l-2 -2l-1 -2l-1 1l-2 0l-2 0l-1 -3l-1 -1l-2 -1l-1 -2l-1 -2l-2 -1l0 -1l-1 -2l-2 -1l1 0l0 -1l1 -3l1 -1l2 -1l0 1l2 2l1 0l1 0l2 0l0 1l3 0l0 -1l1 -1l1 -1l1 0l2 2l1 -1l2 -2l1 -2l0 -2l-1 -1l2 0l0 -1l1 1l0 2l0 2l2 2l0 1l0 1l1 0l0 3l-1 1l-1 0l-1 2l2 0l1 2l1 1l1 1l2 3l-2 2l-2 2l-2 2l-2 0l-2 1l-2 -1l-1 1z"/></g>
+          </svg>
+          <div class="pins" id="pins"></div>
+          <div class="map-tip" id="mapTip" hidden></div>
+        </div>
+      </div>
+      <p class="map-hint">← 左右滑动看完整地图 · 点圆点看谁能去 →</p>
+    </div>
+  </section>
+
+  <section class="picks wrap" id="picks">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Recommendation</p>
+        <h2>最值得一起出发的地方</h2>
+      </div>
+      <p class="sec-hint">先按「能一起去的人数」分组，组内按目的地热度排序。</p>
+    </div>
+    <div class="insight-strip" id="insightStrip"></div>
+    <div id="topPick"></div>
+    <div class="tier-block" id="tierAllWrap">
+      <h3 class="tier-title"><span class="tier-dot all"></span>全员通行<small id="allCount"></small></h3>
+      <div class="dcards" id="tierAll"></div>
+    </div>
+    <div class="tier-block" id="tierOneWrap">
+      <h3 class="tier-title"><span class="tier-dot one"></span>只差一个人<small>补一张签证就能全员解锁</small></h3>
+      <div class="dcards" id="tierOne"></div>
+    </div>
+    <div class="tier-block" id="tierRestWrap">
+      <h3 class="tier-title"><span class="tier-dot rest"></span>还要再攒一攒<small>差两位及以上，或者暂时没人有对应签证</small></h3>
+      <ul class="drows" id="tierRest"></ul>
+    </div>
+  </section>
+
+  <section class="stats wrap" id="roster">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Roster · 登记名单</p>
+        <h2>谁手里握着哪张牌</h2>
+      </div>
+      <p class="sec-hint" id="rosterHint"></p>
+    </div>
+    <div class="stats-grid">
+      <div class="panel">
+        <h3 class="panel-title">签证持有分布</h3>
+        <div class="vbars" id="visaBars"></div>
+      </div>
+      <div class="members" id="memberCards"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <p>「可去」按常见规则做了简化：中国护照免签 / 互免、或持有对应有效签证可入境（含电子签、持有效他国签证免签）。签证政策会变，出发前以各国官方公告为准。</p>
+  <p>登记数据保存在当前这台设备的浏览器里，换设备或清理缓存后不会自动带过去。</p>
+</footer>
+
+<div class="overlay" id="checkinOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-describedby="sheetSub">
+    <button class="sheet-close" id="sheetClose" type="button" aria-label="关闭登记窗口">×</button>
+    <div class="sheet-head">
+      <p class="eyebrow">Check-in · 登记</p>
+      <h2 id="sheetTitle">你手上都有哪些签证？</h2>
+      <p class="sheet-sub" id="sheetSub">勾选目前持有的有效签证，可以多选；一张都没有也没关系，直接登记就行。</p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="nameInput">你的昵称 <span>群里大家认识的名字</span></label>
+      <input id="nameInput" type="text" maxlength="16" placeholder="例如：阿岚" autocomplete="off" enterkeyhint="next">
+    </div>
+    <fieldset class="field">
+      <legend class="field-label">持有的签证 <span id="pickCount">已选 0 项</span></legend>
+      <div class="visa-grid" id="visaGrid"></div>
+    </fieldset>
+    <div class="field">
+      <label class="field-label" for="noteInput">其他 <span>其他签证、居留卡、备注都可以写</span></label>
+      <textarea id="noteInput" rows="2" maxlength="120" placeholder="例如：加拿大枫叶卡、香港永居、申根两年多次…"></textarea>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-primary" id="submitBtn" type="button">盖章登记</button>
+      <button class="btn btn-ghost" id="skipBtn" type="button">先看看大家的</button>
+      <button class="link-btn switch" id="switchBtn" type="button" hidden>不是我？换个人登记</button>
+    </div>
+    <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ── 数据 ─────────────────────────────────────────────── */
+  var MAP_H = 437.4;
+  var MARKERS = {"jp":[867.3,140.0],"kr":[833.4,134.8],"schengen":[526.3,99.4],"uk":[495.7,84.1],"us":[245.0,127.6],"ca":[249.8,75.6],"au":[863.7,338.9],"nz":[941.8,392.6],"sg":[790.6,251.7],"th":[779.7,205.8],"my":[786.0,242.5],"ae":[648.1,177.2],"tr":[591.3,129.3],"mx":[220.4,179.8],"ge":[611.4,119.6],"rs":[553.0,113.1],"mv":[705.7,242.5],"mu":[658.2,321.9],"kz":[677.5,100.4]};
+  var KEY = 'visa-atlas-v1';
+
+  var VISAS = [
+    {id:'jp', name:'日本', short:'日本签', sub:'旅游 / 多次往返', flag:'🇯🇵'},
+    {id:'kr', name:'韩国', short:'韩国签', sub:'旅游签', flag:'🇰🇷'},
+    {id:'schengen', name:'申根', short:'申根签', sub:'29 国通用', flag:'🇪🇺'},
+    {id:'uk', name:'英国', short:'英国签', sub:'标准访客签', flag:'🇬🇧'},
+    {id:'us', name:'美国', short:'美签', sub:'B1 / B2', flag:'🇺🇸'},
+    {id:'ca', name:'加拿大', short:'加拿大签', sub:'访客签 / 枫叶卡', flag:'🇨🇦'},
+    {id:'au', name:'澳大利亚', short:'澳洲签', sub:'访客签', flag:'🇦🇺'},
+    {id:'nz', name:'新西兰', short:'新西兰签', sub:'访客签', flag:'🇳🇿'},
+    {id:'sg', name:'新加坡', short:'新加坡签', sub:'旅游 / 工作签', flag:'🇸🇬'},
+    {id:'th', name:'泰国', short:'泰国签', sub:'旅游签', flag:'🇹🇭'},
+    {id:'my', name:'马来西亚', short:'马来签', sub:'旅游签', flag:'🇲🇾'},
+    {id:'ae', name:'阿联酋', short:'阿联酋签', sub:'旅游签', flag:'🇦🇪'}
+  ];
+  var VISA_BY_ID = {};
+  VISAS.forEach(function(v){ VISA_BY_ID[v.id] = v; });
+
+  var SCHENGEN_IDS = ['040','056','100','191','203','208','233','246','250','276','300','348','352','380','428','440','442','470','528','578','616','620','642','703','705','724','752','756','438'];
+
+  var DESTS = [
+    {id:'schengen', name:'申根区', sub:'巴黎 · 罗马 · 阿尔卑斯', appeal:96, need:['schengen'], ids:SCHENGEN_IDS, basis:'一张申根签，29 国自由行', flag:'🇪🇺'},
+    {id:'jp', name:'日本', sub:'东京 · 京都 · 北海道', appeal:92, need:['jp'], ids:['392'], basis:'需持有效日本签证', flag:'🇯🇵'},
+    {id:'us', name:'美国', sub:'纽约 · 加州 1 号公路', appeal:90, need:['us'], ids:['840'], basis:'需持有效美国签证', flag:'🇺🇸'},
+    {id:'au', name:'澳大利亚', sub:'悉尼 · 大堡礁', appeal:89, need:['au'], ids:['036'], basis:'需持有效澳大利亚签证', flag:'🇦🇺'},
+    {id:'nz', name:'新西兰', sub:'皇后镇 · 南岛自驾', appeal:88, need:['nz'], ids:['554'], basis:'需持有效新西兰签证', flag:'🇳🇿'},
+    {id:'uk', name:'英国', sub:'伦敦 · 苏格兰高地', appeal:87, need:['uk'], ids:['826'], basis:'需持有效英国签证', flag:'🇬🇧'},
+    {id:'ca', name:'加拿大', sub:'温哥华 · 班夫', appeal:86, need:['ca'], ids:['124'], basis:'需持有效加拿大签证', flag:'🇨🇦'},
+    {id:'kr', name:'韩国', sub:'首尔 · 釜山', appeal:85, need:['kr'], ids:['410'], basis:'需持有效韩国签证', flag:'🇰🇷'},
+    {id:'mx', name:'墨西哥', sub:'坎昆 · 墨西哥城', appeal:84, need:['us','ca','uk','schengen','jp'], ids:['484'], basis:'持有效美 / 加 / 英 / 申根 / 日本签证可免签入境', flag:'🇲🇽'},
+    {id:'tr', name:'土耳其', sub:'伊斯坦布尔 · 卡帕多奇亚', appeal:82, need:['schengen','us','uk'], ids:['792'], basis:'持有效申根 / 美 / 英签证可申请电子签', flag:'🇹🇷'},
+    {id:'th', name:'泰国', sub:'曼谷 · 清迈 · 普吉', appeal:81, base:true, need:[], ids:['764'], basis:'中泰互免签证', flag:'🇹🇭'},
+    {id:'ge', name:'格鲁吉亚', sub:'第比利斯 · 卡兹别克', appeal:80, need:['schengen','us','uk','au','ca','jp','nz'], ids:['268'], basis:'持有效申根 / 美 / 英等签证可免签停留', flag:'🇬🇪'},
+    {id:'sg', name:'新加坡', sub:'滨海湾 · 圣淘沙', appeal:80, base:true, need:[], ids:[], basis:'中新互免签证', flag:'🇸🇬'},
+    {id:'my', name:'马来西亚', sub:'吉隆坡 · 仙本那', appeal:78, base:true, need:[], ids:['458'], basis:'中马互免签证', flag:'🇲🇾'},
+    {id:'ae', name:'阿联酋', sub:'迪拜 · 阿布扎比', appeal:77, base:true, need:[], ids:['784'], basis:'中国护照免签 30 天', flag:'🇦🇪'},
+    {id:'mv', name:'马尔代夫', sub:'马累 · 环礁度假岛', appeal:76, base:true, need:[], ids:[], basis:'中国护照免费落地签 30 天', flag:'🇲🇻'},
+    {id:'rs', name:'塞尔维亚', sub:'贝尔格莱德 · 诺维萨德', appeal:72, base:true, need:[], ids:['688'], basis:'中塞互免签证', flag:'🇷🇸'},
+    {id:'mu', name:'毛里求斯', sub:'路易港 · 印度洋海岛', appeal:70, base:true, need:[], ids:['480'], basis:'中国护照免签 30 天', flag:'🇲🇺'},
+    {id:'kz', name:'哈萨克斯坦', sub:'阿拉木图 · 恰伦峡谷', appeal:68, base:true, need:[], ids:['398'], basis:'中哈互免签证', flag:'🇰🇿'}
+  ];
+
+  var SAMPLE = [
+    {id:'s1', name:'阿岚', visas:['jp','schengen','sg'], note:'申根是法签，两年多次', ts:0, sample:true},
+    {id:'s2', name:'老周', visas:['jp','kr','us','th'], note:'十年美签，顺便去趟坎昆', ts:0, sample:true},
+    {id:'s3', name:'Momo', visas:['schengen','uk','au','my'], note:'', ts:0, sample:true},
+    {id:'s4', name:'陈一', visas:['jp','schengen','nz'], note:'新西兰 working holiday', ts:0, sample:true}
+  ];
+
+  var AV_PALETTE = [
+    ['rgba(200,147,63,.24)','#efc47f'],
+    ['rgba(31,165,159,.24)','#82d8d2'],
+    ['rgba(120,145,220,.26)','#b0c0f2'],
+    ['rgba(200,110,120,.26)','#edaab2'],
+    ['rgba(140,180,110,.24)','#b9dba0'],
+    ['rgba(170,125,205,.26)','#d3b6ec']
+  ];
+
+  /* ── 小工具 ───────────────────────────────────────────── */
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function clampInt(v, lo, hi, dflt){
+    var n = parseInt(v, 10);
+    if (isNaN(n)) return dflt;
+    return Math.max(lo, Math.min(hi, n));
+  }
+  function uid(){
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch(e){}
+    return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function hashStr(s){ var h = 0; for (var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) >>> 0; } return h; }
+  function initialOf(name){
+    var t = (name || '?').trim();
+    if (!t) return '?';
+    var first = Array.from(t)[0];
+    return /[a-z]/.test(first) ? first.toUpperCase() : first;
+  }
+  function avatarHTML(m, size, dim){
+    var p = AV_PALETTE[hashStr(m.name || '?') % AV_PALETTE.length];
+    return '<span class="av' + (dim ? ' is-dim' : '') + '" style="--sz:' + size + 'px;--av-bg:' + p[0] + ';--av-fg:' + p[1] + '" title="' + esc(m.name) + '">' + esc(initialOf(m.name)) + '</span>';
+  }
+  function avatarsHTML(list, size, max, dims){
+    var shown = list.slice(0, max);
+    var html = '<div class="avs">' + shown.map(function(m, i){ return avatarHTML(m, size, dims && dims[i]); }).join('');
+    if (list.length > max) html += '<span class="av-more">+' + (list.length - max) + '</span>';
+    return html + '</div>';
+  }
+  function visaShort(id){ return VISA_BY_ID[id] ? VISA_BY_ID[id].short : id; }
+
+  /* ── 本地存储 ─────────────────────────────────────────── */
+  var store = load();
+  function load(){
+    var base = {total:6, members:[], me:null, seen:false};
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return base;
+      var o = JSON.parse(raw) || {};
+      var members = Array.isArray(o.members) ? o.members.filter(function(m){ return m && typeof m.name === 'string' && m.name.trim(); }).map(function(m){
+        return {
+          id: typeof m.id === 'string' ? m.id : uid(),
+          name: String(m.name).trim().slice(0, 16),
+          visas: Array.isArray(m.visas) ? m.visas.filter(function(v){ return VISA_BY_ID[v]; }) : [],
+          note: typeof m.note === 'string' ? m.note.slice(0, 120) : '',
+          ts: typeof m.ts === 'number' ? m.ts : Date.now()
+        };
+      }) : [];
+      return {
+        total: clampInt(o.total, 1, 99, 6),
+        members: members,
+        me: typeof o.me === 'string' ? o.me : null,
+        seen: !!o.seen
+      };
+    } catch(e){ return base; }
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){}
+  }
+
+  /* ── 计算 ─────────────────────────────────────────────── */
+  function canGo(m, d){ return !!(d.base || d.need.some(function(v){ return m.visas.indexOf(v) !== -1; })); }
+
+  function compute(members){
+    var n = members.length;
+    var dests = DESTS.map(function(d){
+      var go = members.filter(function(m){ return canGo(m, d); });
+      var no = members.filter(function(m){ return !canGo(m, d); });
+      var tier = n === 0 ? 'none' : (go.length === n ? 'all' : (go.length > 0 ? 'some' : 'none'));
+      return Object.assign({}, d, {go:go, no:no, count:go.length, tier:tier});
+    });
+    var all = dests.filter(function(d){ return d.tier === 'all'; }).sort(function(a,b){ return b.appeal - a.appeal; });
+    var one = dests.filter(function(d){ return d.tier === 'some' && d.no.length === 1; }).sort(function(a,b){ return b.appeal - a.appeal; });
+    var rest = dests.filter(function(d){ return d.tier === 'none' || (d.tier === 'some' && d.no.length >= 2); }).sort(function(a,b){ return (a.no.length - b.no.length) || (b.appeal - a.appeal); });
+    var visaCounts = VISAS.map(function(v, i){
+      var holders = members.filter(function(m){ return m.visas.indexOf(v.id) !== -1; });
+      return Object.assign({}, v, {holders:holders, idx:i});
+    }).sort(function(a,b){ return (b.holders.length - a.holders.length) || (a.idx - b.idx); });
+    var common = VISAS.filter(function(v){ return n > 0 && members.every(function(m){ return m.visas.indexOf(v.id) !== -1; }); });
+    var byId = {};
+    dests.forEach(function(d){ byId[d.id] = d; });
+    return {n:n, dests:dests, all:all, one:one, rest:rest, visaCounts:visaCounts, common:common, byId:byId};
+  }
+
+  function unlockText(d, members){
+    if (d.base) return d.basis || '免签直达';
+    var cover = d.need.filter(function(v){ return members.some(function(m){ return m.visas.indexOf(v) !== -1; }); });
+    var names = cover.map(visaShort);
+    if (cover.length === 1) return '全员都有' + names[0] + '，直接出发';
+    return '靠手里的 ' + names.join(' / ') + ' 拼出来';
+  }
+
+  /* ── DOM 引用 ─────────────────────────────────────────── */
+  var overlay = $('checkinOverlay'), sheetClose = $('sheetClose'), sheetTitle = $('sheetTitle'),
+      nameInput = $('nameInput'), noteInput = $('noteInput'), visaGrid = $('visaGrid'),
+      pickCount = $('pickCount'), submitBtn = $('submitBtn'), skipBtn = $('skipBtn'), switchBtn = $('switchBtn'),
+      formMsg = $('formMsg'), toastEl = $('toast'),
+      ringFill = $('ringFill'), ringPct = $('ringPct'), ringFrac = $('ringFrac'),
+      heroAvatars = $('heroAvatars'), progressNote = $('progressNote'), totalInput = $('totalInput'),
+      topCount = $('topCount'), topTotal = $('topTotal'), openCheckinBtn = $('openCheckin'), heroCheckinBtn = $('heroCheckin'),
+      sampleBar = $('sampleBar'), sampleCta = $('sampleCta'),
+      pinsEl = $('pins'), mapTip = $('mapTip'), mapStage = $('mapStage'), landLayer = $('landLayer'),
+      insightStrip = $('insightStrip'), topPick = $('topPick'),
+      tierAllWrap = $('tierAllWrap'), tierAll = $('tierAll'), allCount = $('allCount'),
+      tierOneWrap = $('tierOneWrap'), tierOne = $('tierOne'),
+      tierRestWrap = $('tierRestWrap'), tierRest = $('tierRest'),
+      visaBars = $('visaBars'), memberCards = $('memberCards'), rosterHint = $('rosterHint');
+
+  var picked = {};          // visa id -> true
+  var pendingOverwriteId = null;
+  var pinEls = {};
+  var lastFocus = null;
+  var RING_C = 2 * Math.PI * 56;
+
+  /* ── 地图 ─────────────────────────────────────────────── */
+  var DEST_BY_COUNTRY = {};
+  DESTS.forEach(function(d){ (d.ids || []).forEach(function(cid){ DEST_BY_COUNTRY[cid] = d.id; }); });
+
+  function initPins(){
+    var html = '';
+    DESTS.forEach(function(d){
+      var p = MARKERS[d.id];
+      if (!p) return;
+      html += '<button type="button" class="pin" data-dest="' + d.id + '" style="left:' + (p[0] / 1000 * 100).toFixed(2) + '%;top:' + (p[1] / MAP_H * 100).toFixed(2) + '%" aria-label="' + esc(d.name) + '">' +
+              '<span class="pin-dot"></span></button>';
+    });
+    pinsEl.innerHTML = html;
+    pinEls = {};
+    Array.prototype.forEach.call(pinsEl.querySelectorAll('.pin'), function(el){
+      pinEls[el.getAttribute('data-dest')] = el;
+      el.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        var id = el.getAttribute('data-dest');
+        if (mapTip.getAttribute('data-for') === id && !mapTip.hidden) hideTip();
+        else showTip(id);
+      });
+      el.addEventListener('mouseenter', function(){ if (mapTip.hidden) showTip(el.getAttribute('data-dest')); });
+      el.addEventListener('focus', function(){ showTip(el.getAttribute('data-dest')); });
+      el.addEventListener('mouseleave', function(){ if (document.activeElement !== el) hideTip(); });
+      el.addEventListener('blur', hideTip);
+    });
+  }
+
+  var currentData = null, currentMembers = null;
+
+  function tipHTML(d, n){
+    var who;
+    if (d.tier === 'none'){
+      who = '暂时没人有对应签证 · 还差 ' + d.no.map(function(m){ return esc(m.name); }).join('、');
+    } else {
+      who = d.go.map(function(m){ return esc(m.name); }).join('、');
+      if (d.no.length) who += ' · 缺 ' + d.no.map(function(m){ return esc(m.name); }).join('、');
+    }
+    var tierText = d.tier === 'all' ? ('全员可去 · ' + d.count + '/' + n) : (d.tier === 'some' ? ('部分可去 · ' + d.count + '/' + n) : ('暂不可去 · 0/' + n));
+    return '<div class="tip-head"><span class="flag">' + d.flag + '</span><b>' + esc(d.name) + '</b><span class="tip-count">' + d.count + '/' + n + '</span></div>' +
+           '<div class="tip-tier ' + d.tier + '">' + tierText + '</div>' +
+           '<div class="tip-who">' + who + '</div>' +
+           (d.basis ? '<div class="tip-basis">' + esc(d.basis) + '</div>' : '');
+  }
+
+  function showTip(id){
+    if (!currentData) return;
+    var d = currentData.byId[id], p = MARKERS[id];
+    if (!d || !p) return;
+    mapTip.innerHTML = tipHTML(d, currentData.n);
+    var xp = p[0] / 1000 * 100, yp = p[1] / MAP_H * 100;
+    mapTip.style.left = xp + '%';
+    mapTip.style.top = yp + '%';
+    mapTip.classList.toggle('is-left', p[0] < 190);
+    mapTip.classList.toggle('is-right', p[0] > 810);
+    mapTip.classList.toggle('is-below', p[1] < 92);
+    mapTip.setAttribute('data-for', id);
+    mapTip.hidden = false;
+    Object.keys(pinEls).forEach(function(k){ pinEls[k].classList.toggle('is-active', k === id); });
+  }
+  function hideTip(){
+    mapTip.hidden = true;
+    mapTip.removeAttribute('data-for');
+    Object.keys(pinEls).forEach(function(k){ pinEls[k].classList.remove('is-active'); });
+  }
+  document.addEventListener('click', function(e){
+    if (mapTip.hidden) return;
+    if (e.target && e.target.closest && e.target.closest('.pin')) return;
+    hideTip();
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !mapTip.hidden) hideTip(); });
+
+  function updateMap(data){
+    // 国家高亮：取引用该国的目的地里最好的层级
+    var best = {};
+    data.dests.forEach(function(d){
+      var rank = d.tier === 'all' ? 2 : (d.tier === 'some' ? 1 : 0);
+      (d.ids || []).forEach(function(cid){
+        if (!(cid in best) || rank > best[cid]) best[cid] = rank;
+      });
+    });
+    var paths = landLayer.querySelectorAll('path');
+    Array.prototype.forEach.call(paths, function(p){
+      var r = best[p.getAttribute('data-c')];
+      p.classList.toggle('s-all', r === 2);
+      p.classList.toggle('s-some', r === 1);
+    });
+    var top = data.all[0];
+    data.dests.forEach(function(d){
+      var el = pinEls[d.id];
+      if (!el) return;
+      el.setAttribute('data-tier', d.tier);
+      el.classList.toggle('is-top', !!top && top.id === d.id);
+      var label = d.name + '，' + (d.tier === 'all' ? '全员可去 ' : (d.tier === 'some' ? '部分可去 ' : '暂不可去 ')) + d.count + '/' + data.n;
+      el.setAttribute('aria-label', label);
+    });
+    if (!mapTip.hidden){
+      var fid = mapTip.getAttribute('data-for');
+      if (fid && currentData) showTip(fid);
+    }
+  }
+
+  /* ── 渲染：进度 ───────────────────────────────────────── */
+  function renderProgress(usingSample){
+    var members = usingSample ? SAMPLE : store.members;
+    var registered = members.length;
+    var total = Math.max(store.total, 1);
+    var pct = Math.min(100, Math.round(registered / total * 100));
+    ringFill.style.strokeDasharray = RING_C.toFixed(2);
+    ringFill.style.strokeDashoffset = (RING_C * (1 - pct / 100)).toFixed(2);
+    ringPct.textContent = pct + '%';
+    ringFrac.textContent = registered + ' / ' + total + ' 人';
+    topCount.textContent = registered;
+    topTotal.textContent = total;
+    if (document.activeElement !== totalInput) totalInput.value = store.total;
+    heroAvatars.innerHTML = registered
+      ? avatarsHTML(members, 30, 8)
+      : '<span class="av-more">还没有人登记</span>';
+    if (usingSample){
+      progressNote.textContent = '示例演示中：4 位示例成员的数据，真实登记还是 0 人。';
+    } else if (registered >= total) {
+      progressNote.textContent = '全员到齐，可以开始挑地方了。';
+    } else {
+      progressNote.textContent = '还差 ' + (total - registered) + ' 位，把页面发到群里喊一声。';
+    }
+    var label = store.me ? '更新我的登记' : '登记我的签证';
+    openCheckinBtn.textContent = label;
+    heroCheckinBtn.textContent = label;
+    sampleBar.hidden = !usingSample;
+  }
+
+  /* ── 渲染：推荐 ───────────────────────────────────────── */
+  function ticketHTML(d, members, n){
+    var unlock = unlockText(d, members) + (d.basis && !d.base ? ' · ' + d.basis : '');
+    return '<article class="ticket" data-dest="' + d.id + '">' +
+      '<div class="ticket-main">' +
+        '<p class="eyebrow">Top Pick · 首选</p>' +
+        '<h3 class="ticket-name"><span class="flag">' + d.flag + '</span>' + esc(d.name) + '</h3>' +
+        '<p class="ticket-sub">' + esc(d.sub) + '</p>' +
+        '<p class="ticket-note">' + esc(unlock) + '</p>' +
+        '<div class="ticket-who">' + avatarsHTML(members, 28, 10) + '<span>' + n + ' 个人都能去</span></div>' +
+      '</div>' +
+      '<div class="ticket-stub" aria-hidden="true">' +
+        '<span class="stub-label">All Aboard</span>' +
+        '<strong>' + d.count + '<span>/' + n + '</span></strong>' +
+        '<span class="stub-cap">全员可去</span>' +
+        '<span class="stamp">可出发</span>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function cardAllHTML(d, members, n){
+    var note = d.base ? d.basis : (unlockText(d, members) + (d.basis ? ' · ' + d.basis : ''));
+    return '<article class="dcard" data-dest="' + d.id + '">' +
+      '<div class="dcard-top"><h4><span class="flag">' + d.flag + '</span>' + esc(d.name) + '</h4><span class="pill pill-all">全员 ' + d.count + '/' + n + '</span></div>' +
+      '<p class="dcard-sub">' + esc(d.sub) + '</p>' +
+      '<p class="dcard-note">' + esc(note) + '</p>' +
+    '</article>';
+  }
+
+  function cardOneHTML(d, members, n){
+    var miss = d.no[0];
+    var names = d.need.map(visaShort);
+    var first = names[0] || '';
+    var others = names.slice(1);
+    var alt = others.length ? ' <span class="alt">（或 ' + esc(others.join(' / ')) + '）</span>' : '';
+    var dims = members.map(function(m){ return !canGo(m, d); });
+    return '<article class="dcard" data-dest="' + d.id + '">' +
+      '<div class="dcard-top"><h4><span class="flag">' + d.flag + '</span>' + esc(d.name) + '</h4><span class="pill pill-one">差 1 人</span></div>' +
+      '<p class="dcard-sub">' + esc(d.sub) + '</p>' +
+      '<p class="dcard-note">只差 <b>' + esc(miss.name) + '</b> 补一张 <b>' + esc(first) + '</b>' + alt + '，就能全员出发</p>' +
+      '<div class="who-row">' + avatarsHTML(members, 24, 10, dims) + '<span>' + d.count + '/' + n + ' 可去</span></div>' +
+    '</article>';
+  }
+
+  function rowRestHTML(d, members, n){
+    var dots = members.map(function(m){ return '<i class="' + (canGo(m, d) ? 'on' : '') + '"></i>'; }).join('');
+    var miss = d.no.length ? ' · 缺 ' + d.no.map(function(m){ return m.name; }).join('、') : '';
+    return '<li class="drow" data-dest="' + d.id + '">' +
+      '<span class="drow-flag flag">' + d.flag + '</span>' +
+      '<span class="drow-main"><b>' + esc(d.name) + '</b><small>' + esc(d.sub + miss) + '</small></span>' +
+      '<span class="drow-dots" aria-hidden="true">' + dots + '</span>' +
+      '<span class="drow-count">' + d.count + '/' + n + '</span>' +
+    '</li>';
+  }
+
+  function renderPicks(members, data){
+    var n = data.n;
+    topPick.innerHTML = data.all.length ? ticketHTML(data.all[0], members, n) : '';
+    var restAll = data.all.slice(1);
+    tierAll.innerHTML = restAll.map(function(d){ return cardAllHTML(d, members, n); }).join('');
+    tierAllWrap.hidden = restAll.length === 0;
+    allCount.textContent = '共 ' + data.all.length + ' 个，首选已经单独拎出来了';
+
+    tierOne.innerHTML = data.one.map(function(d){ return cardOneHTML(d, members, n); }).join('');
+    tierOneWrap.hidden = data.one.length === 0;
+
+    tierRest.innerHTML = data.rest.map(function(d){ return rowRestHTML(d, members, n); }).join('');
+    tierRestWrap.hidden = data.rest.length === 0;
+
+    if (n < 2){
+      insightStrip.hidden = true;
+    } else {
+      insightStrip.hidden = false;
+      var commonTxt = data.common.length
+        ? data.common.map(function(v){ return v.short; }).join('、')
+        : '暂无';
+      insightStrip.innerHTML =
+        '<div class="insight"><span class="insight-k">全员通行目的地</span><strong>' + data.all.length + '</strong><span class="insight-s">个地方说走就走</span></div>' +
+        '<div class="insight"><span class="insight-k">全员都有的签证</span><strong class="insight-names">' + esc(commonTxt) + '</strong></div>' +
+        '<div class="insight"><span class="insight-k">只差一个人</span><strong>' + data.one.length + '</strong><span class="insight-s">个地方补一张签证就解锁</span></div>';
+    }
+  }
+
+  /* ── 渲染：分布与名单 ─────────────────────────────────── */
+  function chipHTML(id){
+    var v = VISA_BY_ID[id];
+    if (!v) return '';
+    return '<span class="mchip"><span class="flag">' + v.flag + '</span>' + esc(v.short) + '</span>';
+  }
+
+  function renderRoster(members, data, usingSample){
+    var n = data.n;
+    visaBars.innerHTML = data.visaCounts.map(function(v){
+      var c = v.holders.length;
+      var w = n ? Math.round(c / n * 100) : 0;
+      var who = c
+        ? esc(v.holders.map(function(m){ return m.name; }).join('、'))
+        : '<span class="dim">暂无人持有</span>';
+      return '<div class="vrow">' +
+        '<div class="vrow-top"><span class="vname"><span class="flag">' + v.flag + '</span>' + esc(v.name) + '签</span>' +
+        '<span class="vval">' + c + '<small> / ' + n + ' 人</small></span></div>' +
+        '<div class="vbar" role="img" aria-label="' + esc(v.name) + '签，' + c + ' 人持有，占 ' + w + '%"><i style="width:' + w + '%"></i></div>' +
+        '<div class="vholders">' + who + '</div>' +
+      '</div>';
+    }).join('');
+
+    memberCards.innerHTML = members.map(function(m, i){
+      var vis = VISAS.filter(function(v){ return m.visas.indexOf(v.id) !== -1; });
+      return '<article class="mcard' + (!usingSample && store.me === m.id ? ' is-me' : '') + '">' +
+        '<header class="mhead">' + avatarHTML(m, 40) +
+          '<div class="mhead-txt"><h4>' + esc(m.name) + '</h4><p>' + (vis.length ? vis.length + ' 张签证' : '暂无签证登记') + ' · 第 ' + (i + 1) + ' 位登记</p></div>' +
+          (!usingSample && store.me === m.id ? '<span class="badge-me">我</span>' : '') +
+        '</header>' +
+        '<div class="mchips">' + (vis.length ? vis.map(function(v){ return chipHTML(v.id); }).join('') : '<span class="mchip-empty">还没勾选签证</span>') + '</div>' +
+        (m.note ? '<p class="mnote">“' + esc(m.note) + '”</p>' : '') +
+      '</article>';
+    }).join('');
+
+    rosterHint.textContent = usingSample
+      ? '当前是 4 位示例成员，正式登记后这里换成你们自己的名单。'
+      : '共 ' + n + ' 人登记 · 数据保存在这台设备上';
+  }
+
+  /* ── 总渲染 ───────────────────────────────────────────── */
+  function render(){
+    var usingSample = store.members.length === 0;
+    var members = usingSample ? SAMPLE : store.members;
+    var data = compute(members);
+    currentData = data; currentMembers = members;
+
+    renderProgress(usingSample);
+    updateMap(data);
+    renderPicks(members, data);
+    renderRoster(members, data, usingSample);
+
+    switchBtn.hidden = !(store.me && !usingSample);
+  }
+
+  /* ── 登记弹层 ─────────────────────────────────────────── */
+  function buildVisaGrid(){
+    visaGrid.innerHTML = VISAS.map(function(v){
+      return '<button type="button" class="visa-opt" data-visa="' + v.id + '" aria-pressed="false">' +
+        '<span class="vo-flag flag">' + v.flag + '</span>' +
+        '<span class="vo-text"><b>' + esc(v.name) + '</b><small>' + esc(v.sub) + '</small></span>' +
+        '<span class="vo-check" aria-hidden="true"></span>' +
+      '</button>';
+    }).join('');
+    Array.prototype.forEach.call(visaGrid.querySelectorAll('.visa-opt'), function(btn){
+      btn.addEventListener('click', function(){
+        var id = btn.getAttribute('data-visa');
+        if (picked[id]) delete picked[id]; else picked[id] = true;
+        syncVisaGrid();
+        resetOverwrite();
+      });
+    });
+  }
+
+  function syncVisaGrid(){
+    var count = 0;
+    Array.prototype.forEach.call(visaGrid.querySelectorAll('.visa-opt'), function(btn){
+      var on = !!picked[btn.getAttribute('data-visa')];
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on) count++;
+    });
+    pickCount.textContent = '已选 ' + count + ' 项';
+  }
+
+  function resetOverwrite(){
+    if (pendingOverwriteId){ pendingOverwriteId = null; }
+    formMsg.textContent = '';
+    var me = store.me ? store.members.filter(function(m){ return m.id === store.me; })[0] : null;
+    submitBtn.textContent = me ? '更新我的登记' : '盖章登记';
+  }
+
+  function openCheckin(){
+    lastFocus = document.activeElement;
+    pendingOverwriteId = null;
+    formMsg.textContent = '';
+    picked = {};
+    var me = null;
+    if (store.me){
+      for (var k = 0; k < store.members.length; k++){
+        if (store.members[k].id === store.me){ me = store.members[k]; break; }
+      }
+    }
+    if (me){
+      sheetTitle.textContent = '更新你的签证登记';
+      nameInput.value = me.name;
+      noteInput.value = me.note || '';
+      me.visas.forEach(function(v){ picked[v] = true; });
+      submitBtn.textContent = '更新我的登记';
+      switchBtn.hidden = false;
+    } else {
+      sheetTitle.textContent = '你手上都有哪些签证？';
+      nameInput.value = '';
+      noteInput.value = '';
+      submitBtn.textContent = '盖章登记';
+      switchBtn.hidden = true;
+    }
+    syncVisaGrid();
+    overlay.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    setTimeout(function(){ try { nameInput.focus({preventScroll:true}); } catch(e){ nameInput.focus(); } }, 40);
+  }
+
+  function closeCheckin(){
+    overlay.hidden = true;
+    document.documentElement.style.overflow = '';
+    store.seen = true;
+    save();
+    if (lastFocus && typeof lastFocus.focus === 'function'){ try { lastFocus.focus({preventScroll:true}); } catch(e){} }
+  }
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+  }
+
+  function submitCheckin(){
+    var name = nameInput.value.trim().replace(/\s+/g, ' ').slice(0, 16);
+    if (!name){
+      formMsg.textContent = '先写一个昵称，大家才知道是谁登记的。';
+      nameInput.focus();
+      return;
+    }
+    var visas = VISAS.filter(function(v){ return picked[v.id]; }).map(function(v){ return v.id; });
+    var note = noteInput.value.trim().slice(0, 120);
+    var lower = name.toLowerCase();
+
+    var meIdx = -1;
+    if (store.me){
+      for (var i = 0; i < store.members.length; i++){ if (store.members[i].id === store.me){ meIdx = i; break; } }
+    }
+
+    if (meIdx !== -1){
+      var clash = store.members.filter(function(m, j){ return j !== meIdx && m.name.toLowerCase() === lower; })[0];
+      if (clash){
+        formMsg.textContent = '「' + clash.name + '」已经被其他人登记了，换个昵称，或者让 TA 自己来更新。';
+        nameInput.focus();
+        return;
+      }
+      store.members[meIdx] = Object.assign({}, store.members[meIdx], {name:name, visas:visas, note:note});
+      save();
+      closeCheckin();
+      render();
+      toast('已更新 · ' + name);
+      return;
+    }
+
+    var existing = store.members.filter(function(m){ return m.name.toLowerCase() === lower; })[0];
+    if (existing){
+      if (pendingOverwriteId !== existing.id){
+        pendingOverwriteId = existing.id;
+        submitBtn.textContent = '更新 TA 的登记';
+        formMsg.textContent = '「' + existing.name + '」已经登记过。如果这就是你本人，再点一次按钮，会用现在填的内容更新 TA 的登记。';
+        return;
+      }
+      existing.name = name; existing.visas = visas; existing.note = note; existing.ts = existing.ts || Date.now();
+      store.me = existing.id;
+      save();
+      closeCheckin();
+      render();
+      toast('已更新 · ' + name);
+      return;
+    }
+
+    var member = {id:uid(), name:name, visas:visas, note:note, ts:Date.now()};
+    store.members.push(member);
+    store.me = member.id;
+    save();
+    closeCheckin();
+    render();
+    toast('已登记 · ' + name + '，共 ' + store.members.length + ' 人');
+  }
+
+  /* ── 事件绑定 ─────────────────────────────────────────── */
+  function bindEvents(){
+    openCheckinBtn.addEventListener('click', openCheckin);
+    heroCheckinBtn.addEventListener('click', openCheckin);
+    sampleCta.addEventListener('click', openCheckin);
+    sheetClose.addEventListener('click', closeCheckin);
+    skipBtn.addEventListener('click', closeCheckin);
+    submitBtn.addEventListener('click', submitCheckin);
+
+    overlay.addEventListener('click', function(e){ if (e.target === overlay) closeCheckin(); });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape' && !overlay.hidden) closeCheckin();
+    });
+
+    nameInput.addEventListener('input', resetOverwrite);
+    nameInput.addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); noteInput.focus(); }
+    });
+
+    switchBtn.addEventListener('click', function(){
+      store.me = null; save();
+      pendingOverwriteId = null;
+      formMsg.textContent = '';
+      picked = {};
+      nameInput.value = ''; noteInput.value = '';
+      sheetTitle.textContent = '你手上都有哪些签证？';
+      submitBtn.textContent = '盖章登记';
+      switchBtn.hidden = true;
+      syncVisaGrid();
+      nameInput.focus();
+    });
+
+    totalInput.addEventListener('change', function(){
+      var v = clampInt(totalInput.value, 1, 99, store.total);
+      store.total = v;
+      totalInput.value = v;
+      save();
+      render();
+    });
+    totalInput.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); totalInput.blur(); } });
+  }
+
+  /* ── 启动 ─────────────────────────────────────────────── */
+  function start(draft){
+    initPins();
+    buildVisaGrid();
+    bindEvents();
+    render();
+
+    if (draft && draft.open){
+      openCheckin();
+      if (typeof draft.name === 'string') nameInput.value = draft.name;
+      if (Array.isArray(draft.visas)){
+        picked = {};
+        draft.visas.forEach(function(v){ if (VISA_BY_ID[v]) picked[v] = true; });
+        syncVisaGrid();
+      }
+      if (typeof draft.note === 'string') noteInput.value = draft.note;
+    } else if (!store.me && !store.seen){
+      setTimeout(function(){ if (overlay.hidden) openCheckin(); }, 480);
+    }
+  }
+
+  function snapshotState(){
+    return {open: !overlay.hidden, name: nameInput.value, visas: Object.keys(picked), note: noteInput.value};
+  }
+
+  try {
+    var hot = window.claude && window.claude.hot;
+    if (hot && typeof hot.snapshot === 'function'){ hot.snapshot(snapshotState); }
+    if (hot && typeof hot.ready === 'function'){ hot.ready(function(d){ start(d || {}); }); }
+    else { start(null); }
+  } catch(e){ start(null); }
+})();
+</script>
